@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>街の便り</title>
+<meta name="description" content="長野県安曇野市・松本市で、先月新しく始まったこと・終わったこと・人の動きを、国税庁と長野県が公開しているデータから毎月まとめています。">
+<link rel="canonical" href="https://yuya8696.github.io/town-changelog-site/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="街の便り">
+<meta property="og:title" content="街の便り">
+<meta property="og:description" content="長野県安曇野市・松本市で、先月新しく始まったこと・終わったこと・人の動きを、国税庁と長野県が公開しているデータから毎月まとめています。">
+<meta property="og:url" content="https://yuya8696.github.io/town-changelog-site/">
+<meta property="og:image" content="https://yuya8696.github.io/town-changelog-site/og/default.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#3f7d4e">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="google-site-verification" content="vipTzOZOik3izfMZbv4QxeIWcPWvlEYu6MY3LwAXkFg">
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"6c6ccd9ce2fb45d7a1aa65b5d27ae106"}'></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Noto+Sans+JP:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: 街の広報紙をめくる感覚。詳しくない人が、ひとことで分かって、見たい「見かた」を選べる
+   IDEA 街のページ = 表紙。ひとことの要約 + 見かたの入口（実データの小さなプレビュー付き）。細かいことは奥へ
+   PICTURE 入口カードのプレビュー（にぎやかさのマス・株価の線・3Dの柱・今月のリスト）
+   COLOUR 生成りの紙 + 墨、街の主題色1色（安曇野=わさび田の緑、松本=漆の朱）
+   TYPE Zen Kaku Gothic New 900 + Noto Sans JP
+   LAYOUT 表紙（街名+ひとこと）→ 入口カード 2列（スマホ1列）→ 出典。できごとは別画面 */
+:root{--paper:#f7f4ec;--card:#fffdf7;--ink:#1f2328;--mute:#5f636a;--line:#ddd6c6;--accent:#3f7d4e;--accent2:#4a6c8c;--tint:#e6efe4;--castle:#2b2e33;color-scheme:light}
+.t20202{--accent:#b8432f;--accent2:#4f6f8f;--tint:#f3e5df}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#161a1f;--card:#1d2228;--ink:#ece8de;--mute:#a3a9b1;--line:#2f353c;--tint:#1f2b24;--accent:#86c795;--castle:#0c0e11;color-scheme:dark}
+  :root:not([data-theme="light"]) .t20202{--tint:#2e2220;--accent:#e98a76}}
+:root[data-theme="dark"]{--paper:#161a1f;--card:#1d2228;--ink:#ece8de;--mute:#a3a9b1;--line:#2f353c;--tint:#1f2b24;--accent:#86c795;--castle:#0c0e11;color-scheme:dark}
+:root[data-theme="dark"] .t20202{--tint:#2e2220;--accent:#e98a76}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.75 "Noto Sans JP",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,h3,.big{font-family:"Zen Kaku Gothic New",sans-serif;font-weight:900;letter-spacing:-.01em}
+a{color:inherit}
+button{font:inherit;color:inherit}
+.wrap{max-width:920px;margin:0 auto;padding:0 max(16px,4vw) 56px}
+.view{display:none}.view.on{display:block}
+.mute{color:var(--mute)}
+.bar{display:flex;align-items:center;gap:10px;max-width:920px;margin:0 auto;padding:10px max(16px,4vw)}
+.bar a{font:900 17px "Zen Kaku Gothic New";text-decoration:none}
+.bar span{flex:1}
+.bar button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:2px 12px;font-size:13px;cursor:pointer}
+
+/* 街を選ぶ */
+.pick h1{font-size:clamp(30px,7vw,44px);margin:18px 0 6px;line-height:1.25}
+.pick p{color:var(--mute);margin:0 0 24px}
+.pick p.textonly{font-size:13px;margin:16px 0 0}.textonly a{color:var(--accent)}
+.towns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.town{display:block;text-decoration:none;border:1px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden}
+.town:hover,.town:focus-visible{border-color:var(--accent)}
+.town .art{display:block;height:120px;background:var(--tint);position:relative}
+.town .art svg{position:absolute;inset:0;width:100%;height:100%}
+.town .b{display:block;padding:12px 16px 16px}
+.town b{display:block;font:900 26px "Zen Kaku Gothic New"}
+.town .s{font-size:14px;color:var(--mute)}
+
+/* 街の表紙 */
+.cover{position:relative;margin:0 calc(-1*max(16px,4vw));padding:20px max(16px,4vw) 22px;background:var(--tint);border-bottom:3px solid var(--accent);overflow:hidden}
+.cover svg.art{position:absolute;right:0;bottom:0;height:100%;width:min(480px,60%);pointer-events:none}
+.cover>*:not(svg){position:relative}
+.cover .k{font-size:14px;color:var(--mute);margin:0}
+.cover h1{font-size:clamp(34px,9vw,52px);margin:0;line-height:1.15}
+.cover .lead{font:700 clamp(19px,4.6vw,24px)/1.5 "Zen Kaku Gothic New";margin:10px 0 0;max-width:20em}
+.cover .sub{font-size:14px;margin:6px 0 0;color:var(--mute)}
+@media (max-width:640px){.cover svg.art{height:55%;width:100%;opacity:.45}}
+.since{display:flex;justify-content:space-between;align-items:center;gap:4px 12px;flex-wrap:wrap;margin:16px 0 0;padding:10px 14px;border-radius:8px;background:var(--card);border:1px solid var(--line);font-size:14px}
+.since a{color:var(--accent);font-weight:600}
+h2.sec{font-size:21px;margin:28px 0 12px}
+
+/* 見かたの入口 */
+.doors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:640px){.doors{grid-template-columns:minmax(0,1fr)}}
+.door{display:flex;flex-direction:column;text-decoration:none;border:1px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden;transition:border-color .15s}
+.door:hover,.door:focus-visible{border-color:var(--accent)}
+.door.wide{grid-column:1/-1}
+.door .pv{height:132px;background:var(--tint);position:relative;overflow:hidden}
+.door .pv svg{position:absolute;inset:0;width:100%;height:100%}
+.door .tx{padding:12px 16px 14px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.door h3{margin:0;font-size:19px}
+.door p{margin:2px 0 0;font-size:14px;color:var(--mute);line-height:1.6}
+.door .go{flex:none;width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--paper);display:grid;place-items:center;font-weight:700}
+.door.dark .pv{background:#0f1a2b}
+.news-pv{position:absolute;inset:0;padding:14px 18px;display:flex;flex-direction:column;gap:6px;font-size:15px}
+.news-pv div{display:flex;gap:10px;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.news-pv span.t{overflow:hidden;text-overflow:ellipsis}
+.news-pv .more{color:var(--mute);font-size:13px}
+
+/* できごと（月報の詳しい画面） */
+.back{display:inline-block;margin:6px 0 0;font-size:14px;font-weight:600;color:var(--accent);text-decoration:none}
+.news h1{font-size:clamp(30px,8vw,42px);margin:6px 0 2px;line-height:1.2}
+.news .lead{margin:0;font-size:17px}
+.months{display:flex;gap:8px;margin:12px 0 0}
+.months a{font-size:14px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:3px 14px;text-decoration:none}
+.months a[aria-disabled="true"]{opacity:.35;pointer-events:none}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;border:2px solid var(--ink);flex:none}
+.dot.on{background:var(--ink)}
+ol.list{list-style:none;margin:0;padding:0}
+ol.list li{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:11px 0;border-bottom:1px solid var(--line)}
+ol.list .n{font-weight:600;overflow-wrap:anywhere}
+ol.list .m{font-size:13px;color:var(--mute)}
+ol.list time{font-size:13px;color:var(--mute);white-space:nowrap}
+.morebtn{margin-top:10px;width:100%;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:9px;cursor:pointer;font-size:15px}
+.box{margin-top:12px;padding:12px 16px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-size:15px}
+.box p{margin:0}
+.box .note{font-size:13px;color:var(--mute);margin-top:4px}
+.people{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px;text-align:center}
+.people div{background:var(--tint);border-radius:8px;padding:8px 4px}
+.people b{display:block;font:900 24px "Zen Kaku Gothic New";font-variant-numeric:tabular-nums}
+.people span{font-size:12px;color:var(--mute)}
+@media (max-width:420px){.people{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* 交通（最寄りバス停・電車の利用者） */
+.tv h1{font-size:clamp(28px,7.5vw,40px);margin:6px 0 2px;line-height:1.2}
+.tv .lead{margin:0;font-size:16px}
+.pickstop{display:flex;gap:8px;margin:16px 0 8px;flex-wrap:wrap}
+.pickstop input{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 0}
+.quick button{font-size:13px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:3px 12px;cursor:pointer}
+.trips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.trips div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.trips b{display:block;font:900 clamp(30px,8vw,40px)/1.05 "Zen Kaku Gothic New";font-variant-numeric:tabular-nums}
+.trips span{font-size:13px;color:var(--mute)}
+.trips i{display:block;height:6px;border-radius:3px;background:var(--accent);margin-top:6px}
+table.rt{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+table.rt th{font-size:12px;color:var(--mute);font-weight:600;text-align:right;padding:4px 4px;white-space:nowrap}
+table.rt th:first-child,table.rt td:first-child{text-align:left}
+table.rt td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.rt td:first-child{white-space:normal}
+table.rt .z{color:var(--mute)}
+.stations{list-style:none;margin:8px 0 0;padding:0}
+.stations li{display:grid;grid-template-columns:minmax(0,1fr) 120px auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.stations .n{font-weight:600}.stations .m{font-size:12px;color:var(--mute)}
+.stations svg{width:120px;height:34px}
+.stations .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stations .v b{font:900 20px "Zen Kaku Gothic New"}
+.stations .v span{display:block;font-size:12px;color:var(--mute)}
+@media (max-width:420px){.stations li{grid-template-columns:minmax(0,1fr) auto}.stations svg{grid-column:1/-1;width:100%;order:3}}
+.tnote{font-size:13px;color:var(--mute);margin:12px 0 0}
+.pvt{position:absolute;inset:0;padding:14px 18px;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.pvt .r{display:grid;grid-template-columns:3em minmax(0,1fr) 3.5em;align-items:center;gap:8px;font-size:13px}
+.pvt .r i{height:12px;border-radius:3px;background:var(--accent)}
+.door .pv .pvt svg{position:static;width:100%;height:22px}
+.pvt .r span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pvt .r b{text-align:right;font:900 16px "Zen Kaku Gothic New";font-variant-numeric:tabular-nums}
+/* 地価の歴史 */
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+.filters button{font-size:13px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:3px 12px;cursor:pointer;min-height:32px}
+.filters button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:var(--paper)}
+.lv .controls{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:14px 0 6px}
+.seg2{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:2px;background:var(--card)}
+.seg2 button{font-size:13px;border:0;background:none;border-radius:999px;padding:3px 12px;cursor:pointer;min-height:32px}
+.seg2 button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.lv .grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;margin-top:10px}
+@media (max-width:760px){.lv .grid{grid-template-columns:minmax(0,1fr)}}
+.lv .box2{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:12px 14px}
+.lv .fig2{position:relative;height:280px}
+.lv .fig2 svg{position:absolute;inset:0;width:100%;height:100%}
+.lv .fig2 text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--card);stroke-width:3px;stroke-linejoin:round}
+.lv .fig2 text.lab{fill:var(--ink);font-weight:700;font-size:13px}
+.lv .mapfig svg{display:block;width:100%;height:auto}
+.lv .mapfig circle{cursor:pointer}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:10px 0 0}
+.facts div{background:var(--tint);border-radius:8px;padding:8px 10px}
+.facts b{display:block;font:900 22px/1.15 "Zen Kaku Gothic New";font-variant-numeric:tabular-nums}
+.facts span{font-size:12px;color:var(--mute)}
+.lv .sel-h{margin:0 0 2px;font:900 20px/1.3 "Zen Kaku Gothic New"}
+.lv .sel-m{font-size:13px;color:var(--mute);margin:0}
+ul.pts{list-style:none;margin:10px 0 0;padding:0}
+ul.pts li{display:grid;grid-template-columns:minmax(0,1fr) 90px auto;gap:10px;align-items:center;padding:9px 6px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:6px}
+ul.pts li[aria-pressed="true"]{background:var(--tint)}
+ul.pts li:hover{background:var(--tint)}
+ul.pts .n{font-weight:600;font-size:14px}.pts .m{font-size:12px;color:var(--mute)}
+ul.pts svg{width:90px;height:28px}
+ul.pts .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px}
+ul.pts .v b{font:900 17px "Zen Kaku Gothic New"}
+footer{margin-top:36px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--mute)}
+footer a{color:var(--accent)}
+.only20202,.only20220{display:none}
+.t20202 .only20202,.t20220 .only20220{display:revert}
+</style></head>
+<body>
+<div class="bar"><a href="#">街の便り</a><span></span><button id="theme" aria-label="ライトとダークを切り替える">ライト／ダーク</button></div>
+<div class="wrap">
+
+<section class="view pick" id="v-pick">
+  <h1>ふるさとの「先月」を、<br>月に一度。</h1>
+  <p>街で新しく始まったこと、終わったこと、人の動きを、公開されているデータから毎月まとめています。</p>
+  <div class="towns" id="towns"></div>
+  <p class="textonly">文字だけで読む: <a href="azumino/">安曇野市の先月</a> / <a href="matsumoto/">松本市の先月</a></p>
+</section>
+
+<section class="view" id="v-town">
+  <header class="cover">
+    <svg class="art only20220" viewBox="0 0 480 150" preserveAspectRatio="xMaxYMax meet" aria-hidden="true"><path d="M0 110 L70 70 L110 86 L170 30 L210 66 L262 48 L318 84 L370 56 L430 78 L480 64 V150 H0Z" fill="var(--accent2)" opacity=".3"/><path d="M170 30 L184 46 L160 42Z" fill="#fff" opacity=".9"/><g stroke="var(--accent)" stroke-width="3" opacity=".5"><path d="M120 124 H480"/><path d="M90 134 H480"/><path d="M60 144 H480"/></g></svg>
+    <svg class="art only20202" viewBox="0 0 480 150" preserveAspectRatio="xMaxYMax meet" aria-hidden="true"><path d="M0 100 L90 60 L150 80 L230 40 L300 72 L380 50 L480 76 V150 H0Z" fill="var(--accent2)" opacity=".28"/><g fill="var(--castle)" transform="translate(340 52)"><rect x="-10" y="70" width="100" height="28"/><path d="M-6 70 L86 70 L76 58 L4 58Z"/><rect x="10" y="40" width="60" height="18"/><path d="M2 40 L78 40 L68 30 L12 30Z"/><rect x="20" y="16" width="40" height="14"/><path d="M12 16 L68 16 L56 4 L24 4Z"/></g></svg>
+    <p class="k" id="ck"></p>
+    <h1 id="cname"></h1>
+    <p class="lead" id="clead"></p>
+    <p class="sub" id="csub"></p>
+  </header>
+  <div class="since" id="since"></div>
+  <h2 class="sec">見てみる</h2>
+  <div class="doors" id="doors"></div>
+  <footer>
+    国税庁・長野県が公開しているデータを加工して作っています。市の公式サービスではありません。<br>
+    <a href="about.html">この数字について（何を数えているか・出典）</a>
+  </footer>
+</section>
+
+<section class="view tv" id="v-bus">
+  <a class="back" id="bback" href="#">← 表紙にもどる</a>
+  <h1>実家の最寄りバス停</h1>
+  <p class="lead">バス停を選ぶと、平日・土曜・日曜に何本のバスが止まるかが分かります。親が車を手放したら、帰省のときの足は、を考えるときに。</p>
+  <div class="pickstop"><input id="stopq" list="stoplist" placeholder="バス停の名前（例: 松本バスターミナル）" aria-label="バス停の名前" autocomplete="off"><datalist id="stoplist"></datalist></div>
+  <div class="quick" id="quick"></div>
+  <div id="stopout"></div>
+  <p class="tnote" id="busnote"></p>
+</section>
+
+<section class="view tv" id="v-station">
+  <a class="back" id="sback" href="#">← 表紙にもどる</a>
+  <h1 id="sttitle">電車の利用者</h1>
+  <p class="lead" id="stlead"></p>
+  <ul class="stations" id="stlist"></ul>
+  <p class="tnote" id="stnote"></p>
+</section>
+
+<section class="view tv lv" id="v-land">
+  <a class="back" id="lback" href="#">← 表紙にもどる</a>
+  <h1 id="lt">地価の歴史</h1>
+  <p class="lead" id="ll"></p>
+  <div class="controls"><div class="seg2" id="lunit" role="group" aria-label="単位"><button data-u="tsubo" aria-pressed="true">1坪あたり（万円）</button><button data-u="sqm" aria-pressed="false">1㎡あたり（円）</button></div>
+    <div class="filters" id="lgrp" role="group" aria-label="土地の使われ方"></div>
+    <div class="seg2" id="lcmp" role="group" aria-label="見比べ"><button data-c="fit" aria-pressed="true">この地点に合わせる</button><button data-c="all" aria-pressed="false">ほかの地点と見比べる</button></div></div>
+  <div class="grid">
+    <div class="box2"><p class="sel-h" id="lh1"></p><p class="sel-m" id="lh2"></p><div class="fig2" id="lfig"></div><div class="facts" id="lfacts"></div></div>
+    <div class="box2 mapfig"><div class="sel-m" style="margin-bottom:4px">地点の場所（丸の大きさ＝最新の値段）</div><div id="lmap"></div></div>
+  </div>
+  <h2 class="sec" style="margin-top:20px">調べている地点</h2>
+  <ul class="pts" id="lpts"></ul>
+  <p class="tnote" id="lnote"></p>
+</section>
+
+<section class="view news" id="v-news">
+  <a class="back" id="nback" href="#">← 表紙にもどる</a>
+  <h1 id="ntitle"></h1>
+  <p class="lead" id="nlead"></p>
+  <nav class="months" id="nmonths"></nav>
+  <h2 class="sec" id="nlh">新しく始まったこと</h2>
+  <ol class="list" id="nlist"></ol>
+  <button class="morebtn" id="nmore" hidden></button>
+  <div class="box" id="nclosed"></div>
+  <h2 class="sec" id="nth" hidden>交通</h2>
+  <div class="box" id="ntransit" hidden></div>
+  <h2 class="sec" id="nih" hidden>医療機関</h2>
+  <div class="box" id="nirow" hidden></div>
+  <h2 class="sec" id="nph">人の動き</h2>
+  <div class="box" id="npeople"></div>
+  <footer>
+    法人は本店の場所で数えています。支店やチェーン店、個人のお店は入りません。<br>
+    <a href="about.html">この数字について（何を数えているか・出典）</a>
+  </footer>
+</section>
+</div>
+
+<script>
+{
+const VIEWS=""; /* にぎやかさ(grass.html)・3D(timelapse.html)・株価(stock.html)・Wrapped(wrapped.html) は同じフォルダ */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>n.toLocaleString("ja-JP");
+const mon=m=>`${+m.slice(5)}月`, ym=m=>`${+m.slice(0,4)}年${+m.slice(5)}月`;
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const SHORT={"20220":"安曇野","20202":"松本"};
+const UNIT={"会社・法人":["新しい会社・団体","つ"],"宿":["新しい宿","軒"],"暮らしのお店":["新しい美容室・クリーニング店など","軒"]};
+const ART={
+ "20220":'<svg viewBox="0 0 400 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M0 80 L60 46 L95 60 L140 22 L175 50 L215 34 L260 62 L300 40 L345 58 L400 44 V120 H0Z" fill="var(--accent2)" opacity=".35"/><path d="M140 22 L152 34 L131 31Z" fill="#fff"/><g stroke="var(--accent)" stroke-width="3" opacity=".6"><path d="M0 96 H400"/><path d="M0 106 H400"/><path d="M0 116 H400"/></g></svg>',
+ "20202":'<svg viewBox="0 0 400 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M0 70 L70 40 L120 58 L190 30 L250 55 L320 36 L400 60 V120 H0Z" fill="var(--accent2)" opacity=".3"/><g fill="var(--castle)" transform="translate(250 30)"><rect x="-8" y="62" width="76" height="24"/><path d="M-4 62 L64 62 L56 52 L4 52Z"/><rect x="8" y="38" width="44" height="14"/><path d="M2 38 L58 38 L50 30 L10 30Z"/><rect x="16" y="18" width="28" height="12"/><path d="M10 18 L50 18 L40 8 L20 8Z"/></g><path d="M0 114 H400" stroke="var(--accent)" stroke-width="2" opacity=".7"/></svg>'};
+let D;
+
+const town=c=>D.munis.find(m=>m.muni_code===c);
+/* 「新しい会社・団体が9つ、新しい宿が1軒」 */
+function startedPhrase(list){
+  const c={};for(const s of list)c[s.kind]=(c[s.kind]||0)+1;
+  const parts=Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`${UNIT[k][0]}が${n}${UNIT[k][1]}`);
+  return parts.length?parts.join("、"):"新しく始まったことはありませんでした";
+}
+function popOf(mu,i){return mu.months[i].pop}
+
+/* ---- プレビュー（入口カードの絵）。どれも実データから描く ---- */
+function pvGrass(mu){
+  const ms=mu.months.slice(-24),max=Math.max(1,...ms.map(m=>m.started.length+m.ended.length));
+  const cw=400/12,ch=120/2;let s="";
+  ms.forEach((m,i)=>{const v=(m.started.length+m.ended.length)/max,x=(i%12)*cw,y=Math.floor(i/12)*ch;
+    s+=`<rect x="${x+4}" y="${y+6}" width="${cw-8}" height="${ch-12}" rx="5" fill="var(--accent)" opacity="${(.12+.88*v).toFixed(2)}"/>`});
+  return `<svg viewBox="0 0 400 132" preserveAspectRatio="none" aria-hidden="true"><g transform="translate(0 6)">${s}</g></svg>`;
+}
+function pvStock(mu){
+  let v=0;const pts=mu.months.map(m=>v+=m.started.length-m.ended.length);
+  const lo=Math.min(...pts),hi=Math.max(...pts),n=pts.length;
+  const xy=pts.map((p,i)=>`${(i/(n-1)*380+10).toFixed(1)},${(118-(p-lo)/((hi-lo)||1)*96).toFixed(1)}`);
+  return `<svg viewBox="0 0 400 132" preserveAspectRatio="none" aria-hidden="true"><path d="M10,124 L${xy.join(" L")} L390,124Z" fill="var(--accent)" opacity=".15"/><polyline points="${xy.join(" ")}" fill="none" stroke="var(--accent)" stroke-width="3" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function pv3d(mu){
+  const t={};for(const m of mu.months.slice(-12))for(const [k,s] of m.areas)t[k]=(t[k]||0)+s;
+  const v=Object.values(t).sort((a,b)=>b-a).slice(0,9),max=Math.max(1,...v);let s="";
+  const x0=(400-(v.length*38-10))/2;
+  v.forEach((n,i)=>{const h=16+n/max*80,x=x0+i*38,y=118-(i%3)*6;
+    s+=`<path d="M${x} ${y} l14 -7 l14 7 l-14 7z" fill="var(--accent)" opacity=".5"/><path d="M${x} ${y} v${-h} l14 7 v${h}z" fill="var(--accent)" opacity=".85"/><path d="M${x+14} ${y+7-h} l14 -7 v${h} l-14 7z" fill="var(--accent)" opacity=".6"/><path d="M${x} ${y-h} l14 -7 l14 7 l-14 7z" fill="var(--accent)"/>`});
+  return `<svg viewBox="0 0 400 132" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${s}</svg>`;
+}
+function pvWrapped(mu){
+  const Y=mu.months.at(-1).month.slice(0,4),y=mu.months.filter(m=>m.month.startsWith(Y)).reduce((t,m)=>t+m.started.length,0);
+  return `<svg viewBox="0 0 400 132" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M180 132 L240 92 L270 104 L320 62 L350 90 L400 74 V132Z" fill="#2a3f63"/><path d="M320 62 L331 74 L310 72Z" fill="#fff"/><text x="24" y="44" fill="#a9b7cc" font-size="15" font-family="Noto Sans JP">${Y}年、新しく始まったこと</text><text x="24" y="96" fill="#8fd16a" font-size="54" font-weight="900" font-family="Zen Kaku Gothic New">${y}</text></svg>`;
+}
+function pvNews(m){
+  const top=m.started.slice(0,3).map(s=>`<div><span class="dot on"></span><span class="t">${esc(s.name)}</span></div>`).join("");
+  const rest=m.started.length-3;
+  return `<div class="news-pv">${top||'<div class="more">新しく始まったことはありませんでした</div>'}${rest>0?`<div class="more">ほか ${rest}件</div>`:""}</div>`;
+}
+
+/* ---- 交通（バスの便数・駅の乗降客数）。市ごとに data/transit_<市コード>.json を必要なときだけ読む ---- */
+const TR={};
+function loadTransit(code){
+  if(!(code in TR))TR[code]=fetch(`data/transit_${code}.json`).then(r=>r.ok?r.json():null).catch(()=>null);
+  return TR[code];
+}
+/* 駅ごとの、2019年度(コロナ前)と最新の年度. 欠けた年度は飛ばす */
+function stationStat(t,st){
+  const ys=t.years,v=st[5],last=[...ys.keys()].reverse().find(i=>v[i]!=null);
+  const i19=ys.indexOf(2019),base=i19>=0&&v[i19]!=null?v[i19]:null;
+  return {last:last!=null?{y:ys[last],v:v[last]}:null,base,ratio:base&&last!=null?v[last]/base:null};
+}
+function spark(t,st){
+  const pts=t.years.map((y,i)=>[y,st[5][i]]).filter(p=>p[1]!=null);if(pts.length<2)return"";
+  const lo=Math.min(...pts.map(p=>p[1])),hi=Math.max(...pts.map(p=>p[1])),x0=t.years[0],x1=t.years.at(-1);
+  const xy=pts.map(([y,v])=>`${((y-x0)/(x1-x0||1)*116+2).toFixed(1)},${(32-(v-lo)/((hi-lo)||1)*28).toFixed(1)}`);
+  const i19=pts.find(p=>p[0]===2019);
+  return `<svg viewBox="0 0 120 34" preserveAspectRatio="none" aria-hidden="true"><polyline points="${xy.join(" ")}" fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"/>${i19?`<circle cx="${((2019-x0)/(x1-x0||1)*116+2).toFixed(1)}" cy="${(32-(i19[1]-lo)/((hi-lo)||1)*28).toFixed(1)}" r="2.5" fill="var(--mute)"/>`:""}</svg>`;
+}
+function pvBus(t){
+  const w=t.routes.reduce((s,r)=>s+r[1],0),sa=t.routes.reduce((s,r)=>s+r[2],0),su=t.routes.reduce((s,r)=>s+r[3],0),mx=Math.max(1,w);
+  const row=(k,v)=>`<div class="r"><span>${k}</span><i style="width:${(v/mx*100).toFixed(0)}%"></i><b>${fmt(v)}</b></div>`;
+  return `<div class="pvt">${row("平日",w)}${row("土曜",sa)}${row("日曜",su)}</div>`;
+}
+function pvStation(t){
+  const top=t.stations.filter(st=>stationStat(t,st).ratio!=null).sort((a,b)=>(stationStat(t,b).last?.v||0)-(stationStat(t,a).last?.v||0)).slice(0,3);
+  return `<div class="pvt">${top.map(st=>{const s=stationStat(t,st);return `<div class="r" style="grid-template-columns:5.5em minmax(0,1fr) 3.5em"><span>${esc(st[0])}${t.stations.filter(x=>x[0]===st[0]).length>1?`<small style="display:block;font-size:10px;color:var(--mute)">${esc(st[4].replace(/旅客鉄道|交通/,""))}</small>`:""}</span>${spark(t,st)}<b>${s.ratio?Math.round(s.ratio*100)+"%":"—"}</b></div>`}).join("")}</div>`;
+}
+
+/* ---- 地価公示: 標準地ごとの価格の年表(円/㎡). data/land_<市>.json があるときだけ ---- */
+const LD={},TSUBO=3.30579;
+function loadLand(code){
+  if(!(code in LD))LD[code]=Promise.all(["land","basemap"].map(k=>fetch(`data/${k}_${code}.json`).then(r=>r.ok?r.json():null).catch(()=>null))).then(([l,b])=>l?{...l,basemap:b}:null);
+  return LD[code];
+}
+const grpOf=c=>/店舗|事務所/.test(c)?"店舗・事務所":/住宅/.test(c)?"住宅":"工場・その他";
+function landPoints(d){
+  return d.points.filter(p=>p[8].some(v=>v!=null)).map(p=>{const pr=p[8],fi=pr.findIndex(v=>v!=null),li=pr.length-1-[...pr].reverse().findIndex(v=>v!=null);
+    let pk=fi;for(let i=fi;i<=li;i++)if(pr[i]!=null&&pr[i]>=pr[pk])pk=i;
+    return {id:p[0],cat:p[1],grp:grpOf(p[1]),dist:p[2],addr:p[3],lat:p[4],lon:p[5],st:p[6],use:p[7],pr,fi,li,pk}});
+}
+const lv=(v,u)=>u==="tsubo"?v*TSUBO/10000:v;
+const lfmt=(v,u)=>u==="tsubo"?lv(v,u).toFixed(1)+"万円":fmt(Math.round(v))+"円";
+function sparkP(d,p,w=90,h=28){
+  const xs=d.years,x0=xs[p.fi],x1=xs[p.li],vs=p.pr.slice(p.fi,p.li+1).filter(v=>v!=null),lo=Math.min(...vs),hi=Math.max(...vs);
+  const pts=p.pr.map((v,i)=>v==null?null:[(xs[i]-x0)/((x1-x0)||1)*(w-4)+2,h-3-(v-lo)/((hi-lo)||1)*(h-6)]).filter(Boolean);
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts.map(q=>q.map(n=>n.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function pvLand(d){
+  const P=landPoints(d).sort((a,b)=>a.fi-b.fi||b.pr[b.li]-a.pr[a.li]).slice(0,3);
+  return `<div class="pvt">${P.map(p=>`<div class="r" style="grid-template-columns:5.5em minmax(0,1fr) 3.8em"><span>${esc(p.dist||"地点")}</span>${sparkP(d,p,100,22)}<b>${lv(p.pr[p.li],"tsubo").toFixed(1)}万</b></div>`).join("")}</div>`;
+}
+
+/* ---- 画面 ---- */
+function renderPick(){
+  $("#towns").innerHTML=D.munis.map(mu=>{const m=mu.months.at(-1);
+    return `<a class="town t${mu.muni_code}" href="#t${mu.muni_code}"><span class="art">${ART[mu.muni_code]}</span><span class="b"><b>${esc(mu.name)}</b><span class="s">${ym(m.month)}：${esc(startedPhrase(m.started))}</span></span></a>`}).join("");
+}
+function door(o){
+  return `<a class="door ${o.cls||""}" href="${o.href}"><div class="pv">${o.pv}</div><div class="tx"><div><h3>${o.title}</h3><p>${o.desc}</p></div><span class="go" aria-hidden="true">→</span></div></a>`;
+}
+function renderTown(code){
+  const mu=town(code),i=mu.months.length-1,m=mu.months[i],name=SHORT[code];
+  $("#v-town").className="view on t"+code;
+  $("#ck").textContent=`${ym(m.month)}のまとめ`;
+  $("#cname").textContent=name;
+  $("#clead").textContent=`${mon(m.month)}、${name}では${startedPhrase(m.started)}${m.started.length?"できました。":"。"}`;
+  const pl=mu.pop_latest;
+  $("#csub").textContent=`閉じた会社・団体は${m.ended.length}つ。人口は${fmt(pl.population)}人（${+pl.as_of.slice(5,7)}月1日）。`;
+  const seen=Math.max(0,i-3);
+  $("#since").innerHTML=`<span>前に見たのが${ym(mu.months[seen].month)}なら、それから${i-seen}か月分の変化があります。</span><a href="#t${code}-since">まとめて見る →</a>`;
+  const news=door({cls:"wide",href:`#t${code}-news`,pv:pvNews(m),title:`${mon(m.month)}のできごと`,desc:"新しくできた会社やお店、閉じたもの、人の動き。"});
+  const q="#"+code; /* 各ビューは #<市コード> で市を切り替える */
+  /* 並び: できごと(横長) → Wrapped → にぎやかさ → 3D → 電車の利用者(・最寄りバス停) → 株価 */
+  $("#doors").innerHTML=[
+    news,
+    door({cls:"dark",href:VIEWS+"wrapped.html"+q,pv:pvWrapped(mu),title:`${name} Wrapped ${m.month.slice(0,4)}`,desc:"1年の変化を、カードをめくるように。"}),
+    door({href:VIEWS+"grass.html"+q,pv:pvGrass(mu),title:"街のにぎやかさ",desc:"会社やお店の出入りが多かった月ほど濃いマスに。10年分と、どの地区が動いたかも。"}),
+    door({href:VIEWS+"timelapse.html"+q,pv:pv3d(mu),title:"3Dで10年を見る",desc:"2015年からの変化が、地図の上で伸び縮み。駅や学校の目印、バス停と駅の重ね表示も。"}),
+    '<span id="tslot" hidden></span>',
+    door({href:VIEWS+"stock.html"+q,pv:pvStock(mu),title:"街の株価",desc:"会社の数を株価に見立てた、ちょっとした遊び。"}),
+  ].join("");
+  Promise.all([loadTransit(code),loadLand(code)]).then(([t,ld])=>{
+    const slot=$("#tslot");if(!slot||location.hash!==`#t${code}`)return;
+    const add=[];
+    t=t||{stations:[],stops:[]};
+    if(t.stations.length)add.push(door({href:`#t${code}-station`,pv:pvStation(t),title:"電車の利用者",desc:"駅ごとの1日の乗り降りの人数を、2011年度から。コロナ前と比べて。"}));
+    if(t.stops.length)add.push(door({href:`#t${code}-bus`,pv:pvBus(t),title:"実家の最寄りバス停",desc:"バス停を選ぶと、平日・土日に何本止まるか。土日に減る路線も分かります。"}));
+    if(ld)add.push(door({href:`#t${code}-land`,pv:pvLand(ld),title:"地価の歴史",desc:`国が毎年調べる、決まった地点の土地の値段。${ld.years[0]}年からの同じ地点の移り変わりを、坪単価で。`}));
+    slot.insertAdjacentHTML("beforebegin",add.join(""));
+    /* 2列で最後が1枚だけ余るときは、最後のカードを横長にして穴をなくす */
+    const ds=[...document.querySelectorAll("#doors .door")];if((ds.length-1)%2===1)ds.at(-1).classList.add("wide");
+  });
+}
+function renderNews(code,mode,idx){
+  const mu=town(code),last=mu.months.length-1,name=SHORT[code];
+  const since=mode==="since",seen=Math.max(0,last-3);
+  const i=since?last:Math.min(last,Math.max(0,idx??last));
+  const ms=since?mu.months.slice(seen+1):[mu.months[i]];
+  const started=ms.flatMap(m=>m.started).sort((a,b)=>b.date.localeCompare(a.date)),ended=ms.flatMap(m=>m.ended);
+  $("#v-news").className="view on news t"+code;
+  $("#nback").href=`#t${code}`;
+  $("#ntitle").textContent=since?`${ym(ms[0].month)}から${mon(ms.at(-1).month)}までの${name}`:`${ym(mu.months[i].month)}の${name}`;
+  $("#nlead").textContent=`${startedPhrase(started)}${started.length?"できました。":"。"}`;
+  $("#nmonths").innerHTML=since?"":`<a ${i>0?`href="#t${code}-news-${i-1}"`:'aria-disabled="true"'}>← ${i>0?mon(mu.months[i-1].month):"前の月"}</a><a ${i<last?`href="#t${code}-news-${i+1}"`:'aria-disabled="true"'}>${i<last?mon(mu.months[i+1].month):"次の月"} →</a>`;
+  const LIM=8;let all=false;
+  const draw=()=>{const sh=all?started:started.slice(0,LIM);
+    $("#nlist").innerHTML=sh.length?sh.map(s=>`<li><span class="dot on"></span><div><div class="n">${esc(s.name)}</div><div class="m">${esc(s.cat||s.kind)}・${esc(s.district||"地区不明")}</div></div><time>${+s.date.slice(5,7)}月${+s.date.slice(8)}日</time></li>`).join(""):`<li style="display:block" class="mute">この期間に新しく始まったことはありませんでした。</li>`;
+    $("#nmore").hidden=started.length<=LIM;$("#nmore").textContent=all?"たたむ":`ほか ${started.length-LIM}件を見る`};
+  $("#nmore").onclick=()=>{all=!all;draw()};draw();
+  const dormant=ms.reduce((t,m)=>t+(m.dormant||0),0);
+  $("#nclosed").innerHTML=`<p><span class="dot"></span> 閉じた会社・団体は <b>${ended.length}</b>つ。</p><p class="note">解散・合併・清算などの登記です。お店が閉まったとは限りません。名前は載せていません。</p>`
+    +(dormant?`<p class="note">このほか、長いあいだ登記のなかった会社・団体 ${dormant}つが、法務局のまとめての整理で閉じられました（毎年1月ごろ）。この数には入れていません。</p>`:"");
+  const tr=ms.flatMap(m=>m.transit||[]);
+  $("#nth").hidden=$("#ntransit").hidden=!tr.length;
+  const BK={trips_weekday:"平日",trips_saturday:"土曜",trips_sunday:"日曜"};
+  $("#ntransit").innerHTML=tr.map(x=>{
+    if(x.kind==="station"){const [k,v]=Object.entries(x.after).sort().pop();return `<p>${esc(x.name)}駅の${+k.slice(1)}年度の乗り降りが出ました: 1日 <b>${fmt(v)}</b>人</p>`}
+    if(x.change==="created")return `<p>バスの新しい路線: ${esc(x.name)}</p>`;
+    if(x.change==="closed")return `<p>バスの路線がなくなりました: ${esc(x.name)}</p>`;
+    return `<p>${esc(x.name)}（バス）: ${Object.keys(x.after).map(k=>`${BK[k]} ${x.before[k]??"—"}→<b>${x.after[k]??"—"}</b>便`).join("、")}</p>`;
+  }).join("")+(tr.length?`<p class="note">バスの便数は本数で、乗っている人の数ではありません。駅の乗り降りは年1回の公表です。</p>`:"");
+  /* 医療機関(病院・診療所・歯科): 半年ごとの一覧の比較. 開設・閉院の月ではない */
+  const ir=ms.map(m=>m.iryo).filter(Boolean),irc=ir.flatMap(x=>x.created),irx=ir.reduce((t,x)=>t+x.closed,0);
+  $("#nih").hidden=$("#nirow").hidden=!(irc.length||irx);
+  if(irc.length||irx)$("#nirow").innerHTML=`<p>${irc.length?`医療機関の一覧に新しく載ったのは <b>${irc.length}</b>件${irc.slice(0,5).map(x=>`<br><span class="m">${esc(x.name)}（${esc(x.cat)}・${esc(x.district||"地区不明")}）</span>`).join("")}${irc.length>5?`<br><span class="m">ほか ${irc.length-5}件</span>`:""}`:"医療機関の一覧に新しく載ったものはありません"}。一覧から消えたのは <b>${irx}</b>件（名前は載せていません）。</p><p class="note">厚生労働省「医療情報ネット」の、半年ごと（6月・12月）の一覧の比べ方です。「新しく載った」は開設とは限らず、以前からあった施設が初めて載った場合も含みます（一覧に載る施設が増えた回は件数が多くなります）。閉院の時期にも半年の幅があります。</p>`;
+  const pops=since?ms.map(m=>m.pop).filter(Boolean):[mu.months[i].pop].filter(Boolean);
+  let P,lab;
+  if(pops.length){P=pops.reduce((t,p)=>({births:t.births+p.births,deaths:t.deaths+p.deaths,moved_in:t.moved_in+p.moved_in,moved_out:t.moved_out+p.moved_out}),{births:0,deaths:0,moved_in:0,moved_out:0});lab=since?`人の動き（${pops.length}か月分）`:`${mon(mu.months[i].month)}の人の動き`}
+  else{P=mu.pop_latest;lab=`人の動き（${(+P.as_of.slice(5,7)-1)||12}月）`}
+  $("#nph").textContent=lab;
+  $("#npeople").innerHTML=`<div class="people"><div><b>${fmt(P.births)}</b><span>生まれた</span></div><div><b>${fmt(P.deaths)}</b><span>亡くなった</span></div><div><b>${fmt(P.moved_in)}</b><span>引っ越してきた</span></div><div><b>${fmt(P.moved_out)}</b><span>引っ越していった</span></div></div>${pops.length||since?"":`<p class="note">${mon(mu.months[i].month)}の数字は県からまだ出ていないので、いちばん新しい${(+P.as_of.slice(5,7)-1)||12}月の数字です。</p>`}`;
+}
+
+function renderBus(code){
+  $("#v-bus").className="view on tv t"+code;$("#bback").href=`#t${code}`;
+  $("#stopout").innerHTML='<p class="tnote">読み込んでいます…</p>';
+  loadTransit(code).then(t=>{
+    if(!t||!t.stops.length){$("#stopout").innerHTML='<p class="tnote">この市のバスのデータはまだありません。</p>';return}
+    /* 同じ名前の乗り場(上り・下りなど)はまとめる */
+    const by=new Map();
+    for(const s of t.stops){const k=s[0];if(!by.has(k))by.set(k,{name:k,w:0,sa:0,su:0,routes:new Set()});const b=by.get(k);b.w+=s[3];b.sa+=s[4];b.su+=s[5];for(const r of s[6])b.routes.add(r)}
+    const R=new Map(t.routes.map(r=>[r[0],r]));
+    $("#stoplist").innerHTML=[...by.keys()].sort((a,b)=>a.localeCompare(b,"ja")).map(n=>`<option value="${esc(n)}">`).join("");
+    const busy=[...by.values()].sort((a,b)=>b.w-a.w).slice(0,6);
+    $("#quick").innerHTML='<span class="tnote" style="margin:0 4px 0 0">便の多いバス停:</span>'+busy.map(b=>`<button type="button">${esc(b.name)}</button>`).join("");
+    const show=name=>{
+      const b=by.get(name);
+      if(!b){$("#stopout").innerHTML=name?'<p class="tnote">そのバス停は見つかりませんでした。候補から選んでください。</p>':'<p class="tnote">バス停を選んでください。</p>';return}
+      store.set("tc.stop."+code,name);$("#stopq").value=name;
+      const mx=Math.max(1,b.w,b.sa,b.su),bar=v=>`<i style="width:${(v/mx*100).toFixed(0)}%"></i>`;
+      const rows=[...b.routes].map(n=>R.get(n)||[n,null,null,null,null,null,null]).sort((x,y)=>(y[1]||0)-(x[1]||0));
+      const z=v=>v==null?'<span class="z">—</span>':v===0?'<span class="z">0</span>':fmt(v);
+      $("#stopout").innerHTML=`<div class="trips"><div><span>平日</span><b>${fmt(b.w)}</b><span>便</span>${bar(b.w)}</div><div><span>土曜</span><b>${fmt(b.sa)}</b><span>便</span>${bar(b.sa)}</div><div><span>日曜</span><b>${fmt(b.su)}</b><span>便</span>${bar(b.su)}</div></div>
+        ${b.su<b.w?`<p class="tnote">日曜は平日の${Math.round(b.su/Math.max(1,b.w)*100)}%。${rows.filter(r=>r[1]>0&&r[3]===0).length?`土日に走らない路線が${rows.filter(r=>r[1]>0&&r[3]===0).length}本あります。`:""}</p>`:""}
+        <h2 class="sec" style="margin-top:20px">通る路線</h2>
+        <table class="rt"><tr><th>路線</th><th>平日</th><th>土</th><th>日</th><th>始発〜終発（平日）</th></tr>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${z(r[1])}</td><td>${z(r[2])}</td><td>${z(r[3])}</td><td>${r[5]?esc(r[5])+"〜"+esc(r[6]):"—"}</td></tr>`).join("")}</table>
+        <p class="tnote">バス停の便数は、上り・下りなど同じ名前の乗り場の合計です。路線の便数は路線全体の本数です。</p>`;
+    };
+    $("#stopq").onchange=e=>show(e.target.value.trim());
+    $("#quick").onclick=e=>{const btn=e.target.closest("button");if(btn)show(btn.textContent)};
+    show(store.get("tc.stop."+code)||"");
+    $("#busnote").textContent=`便数は運行の本数（供給）で、乗っている人の数ではありません。水曜・土曜・日曜のいちばん多い運行パターンで数えています（${t.as_of.bus||""} 公開のダイヤ）。出典: ${t.attribution.join(" ／ ")}`;
+  });
+}
+function renderStation(code){
+  $("#v-station").className="view on tv t"+code;$("#sback").href=`#t${code}`;
+  $("#sttitle").textContent=`${SHORT[code]}の電車の利用者`;$("#stlist").innerHTML="";
+  loadTransit(code).then(t=>{
+    if(!t||!t.stations.length){$("#stlead").textContent="この市の駅のデータはまだありません。";return}
+    const rows=t.stations.map(st=>({st,s:stationStat(t,st)})).filter(x=>x.s.last).sort((a,b)=>b.s.last.v-a.s.last.v);
+    const back=rows.filter(x=>x.s.ratio!=null),up=back.filter(x=>x.s.ratio>=1).length;
+    $("#stlead").textContent=`1日の乗り降りの人数（乗った人＋降りた人）。コロナ前（2019年度）と比べて、${back.length}駅のうち${up}駅が戻っています。`;
+    $("#stlist").innerHTML=rows.map(({st,s})=>`<li><div><div class="n">${esc(st[0])}</div><div class="m">${esc(st[3])}・${esc(st[4])}</div></div>${spark(t,st)}<div class="v"><b>${fmt(s.last.v)}</b>人<span>${s.last.y}年度${s.ratio!=null?`・2019年度の${Math.round(s.ratio*100)}%`:""}</span></div></li>`).join("");
+    $("#stnote").textContent=`国の統計で年1回の公表です（最新は${t.as_of.ridership_year||"—"}年度）。いま起きた変化ではなく、街の背景として見てください。JR の小さな駅は公表されない年度があり、その年は線が飛びます。灰色の点は2019年度。出典: ${t.attribution.filter(a=>a.includes("乗降")).join("")}`;
+  });
+}
+
+const LS={sel:null,unit:"tsubo",grp:"all",cmp:"fit"};
+const nice=raw=>{const e=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/e;return (f<1.5?1:f<3.5?2:f<7.5?5:10)*e};
+function renderLand(code){
+  $("#v-land").className="view on tv lv t"+code;$("#lback").href=`#t${code}`;
+  $("#lt").textContent=`${SHORT[code]}の地価の歴史`;
+  $("#ll").textContent="読み込んでいます…";
+  loadLand(code).then(d=>{
+    if(!d){$("#ll").textContent="この市の地価のデータはまだありません。";return}
+    const P=landPoints(d),last=d.years.at(-1),now=P.filter(p=>p.pr[p.pr.length-1]!=null);
+    if(!now.length){$("#ll").textContent=`${last}年の調査地点がありません。`;return}
+    const hi=[...now].sort((a,b)=>b.pr.at(-1)-a.pr.at(-1)),first=Math.min(...P.map(p=>d.years[p.fi]));
+    $("#ll").textContent=`国が毎年、決まった地点の土地の値段を調べて発表しています（地価公示）。${last}年1月1日の調査地点は${now.length}か所で、いちばん高いのは${hi[0].dist||"—"}の1坪${lv(hi[0].pr.at(-1),"tsubo").toFixed(1)}万円、いちばん低いのは${hi.at(-1).dist||"—"}の${lv(hi.at(-1).pr.at(-1),"tsubo").toFixed(1)}万円です。同じ地点の移り変わりを、${first}年から見られます。`;
+    const groups=["すべて",...["住宅","店舗・事務所","工場・その他"].filter(g=>P.some(p=>p.grp===g))];
+    if(!LS.sel||!P.some(p=>p.id===LS.sel)||LS.code!==code){LS.code=code;LS.grp="すべて";
+      const pool=P.filter(p=>p.grp==="住宅");LS.sel=([...(pool.length?pool:P)].sort((a,b)=>a.fi-b.fi||b.pr[b.li]-a.pr[a.li])[0]).id}
+    const draw=()=>{
+      const unit=LS.unit,inGrp=p=>LS.grp==="すべて"||p.grp===LS.grp,list=P.filter(inGrp);
+      if(!list.some(p=>p.id===LS.sel))LS.sel=list[0]?.id;
+      const sel=P.find(p=>p.id===LS.sel);
+      $("#lunit").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.u===unit));
+      $("#lcmp").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.c===LS.cmp));
+      $("#lgrp").innerHTML=groups.length>2?groups.map(g=>`<button aria-pressed="${g===LS.grp}">${esc(g)}</button>`).join(""):"";
+      drawLandChart(d,P,list,sel,unit);drawLandMap(d,P,list,sel);
+      if(sel){
+        const peak=sel.pr[sel.pk],cur=sel.pr[sel.li],y10=d.years.indexOf(d.years[sel.li]-10),p10=y10>=0?sel.pr[y10]:null;
+        $("#lh1").textContent=`${sel.dist||"この地点"}（${sel.cat.replace(/,/g,"・")}）`;
+        $("#lh2").textContent=`${sel.addr}${sel.st?`・最寄り駅 ${sel.st}`:""}`;
+        const sg=n=>(n>0?"+":n<0?"−":"±")+Math.abs(n);
+        $("#lfacts").innerHTML=`<div><b>${lfmt(cur,unit)}</b><span>${d.years[sel.li]}年${unit==="tsubo"?"（1坪）":"（1㎡）"}</span></div>
+          <div><b>${lfmt(peak,unit)}</b><span>いちばん高かった年 ${d.years[sel.pk]}年</span></div>
+          <div><b>${Math.round(cur/peak*100)}%</b><span>いちばん高かった年の値段に対して、いま</span></div>
+          ${p10!=null?`<div><b>${sg(Math.round((cur/p10-1)*100))}%</b><span>10年前（${d.years[y10]}年）から</span></div>`:""}
+          <div><b>${d.years[sel.fi]}年</b><span>この地点の調査のはじまり</span></div>`;
+      }
+      $("#lpts").innerHTML=[...list].sort((a,b)=>b.pr[b.li]-a.pr[a.li]).map(p=>`<li data-id="${esc(p.id)}" aria-pressed="${p.id===LS.sel}" tabindex="0" role="button"><div><div class="n">${esc(p.dist||"地点")}・${esc(p.cat.replace(/,/g,"・"))}</div><div class="m">${esc(p.addr)}・${d.years[p.fi]}年〜</div></div>${sparkP(d,p)}<div class="v"><b>${unit==="tsubo"?lv(p.pr[p.li],unit).toFixed(1):fmt(Math.round(p.pr[p.li]))}</b>${unit==="tsubo"?"万円":"円"}</div></li>`).join("");
+    };
+    $("#lunit").onclick=e=>{const b=e.target.closest("button");if(b){LS.unit=b.dataset.u;draw()}};
+    $("#lgrp").onclick=e=>{const b=e.target.closest("button");if(b){LS.grp=b.textContent;draw()}};
+    $("#lcmp").onclick=e=>{const b=e.target.closest("button");if(b){LS.cmp=b.dataset.c;draw()}};
+    const pick=e=>{const t=e.target.closest("[data-id]");if(t){LS.sel=t.dataset.id;draw();if(t.tagName!=="circle")$("#lh1").scrollIntoView({block:"nearest"})}};
+    $("#lpts").onclick=pick;$("#lmap").onclick=pick;
+    $("#lpts").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick(e)}};
+    if(LS.ro)LS.ro.disconnect();LS.ro=new ResizeObserver(()=>draw());LS.ro.observe($("#lfig"));
+    $("#lnote").textContent=`地点は国が選んだ「見本」で、売買の実績ではなく、評価した価格です。地点は途中で入れ替わり、設定された年からしか値段がないので、街全体の平均の線は出していません（同じ地点どうしで見てください）。1坪＝3.306㎡。調査は毎年1月1日時点で、発表は3月ごろです。出典: ${d.attribution.join(" ／ ")}`;
+    draw();
+  });
+}
+/* 折れ線: 選んだ地点を濃く、同じグループの地点をうすく重ねる */
+function drawLandChart(d,P,list,sel,unit){
+  const box=$("#lfig");if(!sel||!box)return;const W=box.clientWidth||320,H=box.clientHeight||280,m={l:8,r:58,t:22,b:26};
+  const ys=d.years,x0=LS.cmp==="all"?Math.min(...list.map(p=>ys[p.fi])):ys[sel.fi],x1=ys.at(-1),X=y=>m.l+(y-x0)/((x1-x0)||1)*(W-m.l-m.r);
+  /* 目盛り: 既定は選んだ地点に合わせる(ほかの地点は、その目盛りに収まるものだけうすく重ねる). 「見比べる」ではすべての地点に合わせる */
+  const sv=sel.pr.filter(v=>v!=null).map(v=>lv(v,unit)),fitHi=Math.max(...sv)*1.15;
+  const others=list.filter(p=>p.id!==sel.id),inScale=p=>Math.max(...p.pr.filter(v=>v!=null).map(v=>lv(v,unit)))<=fitHi;
+  const shown=LS.cmp==="all"?others:others.filter(inScale);
+  const hi=LS.cmp==="all"?Math.max(fitHi,...others.flatMap(p=>p.pr.filter(v=>v!=null)).map(v=>lv(v,unit)*1.08)):fitHi;
+  const Y=v=>H-m.b-lv(v,unit)/hi*(H-m.t-m.b);
+  const line=(p,w,c,op)=>{const pts=p.pr.map((v,i)=>v==null||ys[i]<x0?null:`${X(ys[i]).toFixed(1)},${Y(v).toFixed(1)}`).filter(Boolean);return pts.length>1?`<polyline points="${pts.join(" ")}" fill="none" stroke="${c}" stroke-width="${w}" opacity="${op}" stroke-linejoin="round"/>`:""};
+  const step=nice(hi/4),grid=[];for(let v=0;v<=hi;v+=step)grid.push(v);
+  const yt=[];for(let y=Math.ceil(x0/5)*5;y<=x1;y+=(x1-x0>25?10:5))yt.push(y);
+  const pkX=X(ys[sel.pk]),pkY=Y(sel.pr[sel.pk]),nowX=X(ys[sel.li]),nowY=Y(sel.pr[sel.li]);
+  const unitLab=unit==="tsubo"?"万円/坪":"円/㎡",G=v=>unit==="tsubo"?String(Math.round(v)):fmt(Math.round(v));
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(sel.dist||"地点")}の地価の推移">
+    ${grid.map(v=>{const yy=H-m.b-v/hi*(H-m.t-m.b);return `<line x1="${m.l}" x2="${W-m.r+6}" y1="${yy}" y2="${yy}" stroke="var(--line)"/><text x="${W-m.r+10}" y="${yy+4}">${G(v)}</text>`}).join("")}
+    <text x="${W-m.r+10}" y="${m.t-8}">${unitLab}</text>
+    ${yt.map(y=>`<text x="${X(y)}" y="${H-6}" text-anchor="middle">${y}</text>`).join("")}
+    ${shown.map(p=>line(p,1.2,"var(--ink)",.18)).join("")}
+    ${line(sel,3,"var(--accent)",1)}
+    ${sel.pk===sel.li?"":`<circle cx="${pkX}" cy="${pkY}" r="4.5" fill="var(--card)" stroke="var(--ink)" stroke-width="2"/>
+    <text class="lab" x="${Math.min(Math.max(pkX,40),W-m.r-30)}" y="${Math.max(pkY-9,12)}" text-anchor="middle">${ys[sel.pk]}年 ${lfmt(sel.pr[sel.pk],unit)}</text>`}
+    <circle cx="${nowX}" cy="${nowY}" r="4.5" fill="var(--accent)"/>
+    <text class="lab" x="${nowX+(sel.pk===sel.li?-8:8)}" y="${nowY+(sel.pk===sel.li?-9:(nowY>pkY+16?4:16))}" text-anchor="${sel.pk===sel.li?"end":"start"}">${unit==="tsubo"?lv(sel.pr[sel.li],unit).toFixed(1):fmt(sel.pr[sel.li])}</text></svg>`;
+  /* 調査が始まって間もない地点: 線が引けるほどの年数がないことを書く */
+  const n=sel.pr.filter(v=>v!=null).length;box.insertAdjacentHTML("beforeend",n<5?`<div class="sel-m" style="position:absolute;left:8px;bottom:30px;background:var(--card);padding:2px 6px;border-radius:6px">この地点はまだ${n}年分です</div>`:"");
+}
+/* 地点の小さな地図: 市の境界の中に、地点を丸で(最新の値段で大きさ) */
+function drawLandMap(d,P,list,sel){
+  const bm=d.basemap,box=$("#lmap");if(!box)return;
+  if(!bm){box.innerHTML="";return}
+  const [bx0,by0,bx1,by1]=bm.bounds,k=Math.cos((by0+by1)/2*Math.PI/180),W=300,H=Math.round(W*(by1-by0)/((bx1-bx0)*k));
+  const X=lon=>(lon-bx0)/(bx1-bx0)*W,Y=lat=>H-(lat-by0)/(by1-by0)*H,mx=Math.max(...P.map(p=>p.pr[p.li]));
+  const poly=(bm.boundary||[]).map(r=>`<path d="M${r.map(c=>X(c[0]).toFixed(1)+","+Y(c[1]).toFixed(1)).join("L")}Z" fill="var(--tint)" stroke="var(--line)" stroke-width="1.5"/>`).join("");
+  const ids=new Set(list.map(p=>p.id));
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="地点の場所">${poly}${[...P].sort((a,b)=>(a.id===sel?.id)-(b.id===sel?.id)).map(p=>{const on=ids.has(p.id),r=3+Math.sqrt(p.pr[p.li]/mx)*7;
+    return p.lat==null?"":`<circle data-id="${esc(p.id)}" cx="${X(p.lon).toFixed(1)}" cy="${Y(p.lat).toFixed(1)}" r="${r.toFixed(1)}" fill="var(--accent)" fill-opacity="${on?.55:.12}" stroke="${p.id===sel?.id?"var(--ink)":"var(--accent)"}" stroke-width="${p.id===sel?3:1}"><title>${esc(p.dist||"")} ${esc(p.cat)}</title></circle>`}).join("")}</svg>`;
+}
+
+/* #t20220 表紙 / #t20220-news できごと / #t20220-news-30 その月 / #t20220-since 前に見てから / #t20202-bus 最寄りバス停 / #t20220-station 電車の利用者 */
+function route(){
+  if(LS.ro&&!/-land$/.test(location.hash)){LS.ro.disconnect();LS.ro=null}
+  const h=location.hash.slice(1),mt=h.match(/^t(\d{5})(?:-(news|since|bus|station|land))?(?:-(\d+))?$/);
+  for(const v of document.querySelectorAll(".view"))v.classList.remove("on");
+  if(mt&&town(mt[1])){
+    store.set("tc.town",mt[1]);
+    if(mt[2]==="bus")renderBus(mt[1]);else if(mt[2]==="station")renderStation(mt[1]);else if(mt[2]==="land")renderLand(mt[1]);
+    else if(mt[2])renderNews(mt[1],mt[2],mt[3]!=null?+mt[3]:undefined);else renderTown(mt[1]);
+    document.title=`${SHORT[mt[1]]} | 街の便り`;
+  }else{$("#v-pick").classList.add("on");document.title="街の便り"}
+  scrollTo(0,0);
+}
+$("#theme").onclick=()=>{const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark"};
+addEventListener("hashchange",route);
+fetch("data/digest.json").then(r=>r.json()).then(d=>{
+  D=d;renderPick();
+  if(!location.hash){const t=store.get("tc.town");if(t&&town(t)){location.replace("#t"+t);return}}
+  route();
+}).catch(()=>{$("#v-pick").classList.add("on");$("#towns").textContent="データを読み込めませんでした。"});
+}
+</script>
+</body></html>

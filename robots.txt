@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://yuya8696.github.io/town-changelog-site/sitemap.xml
