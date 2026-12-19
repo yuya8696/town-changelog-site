@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>安曇野のにぎやかさ</title>
+<meta name="description" content="会社やお店の出入りが多かった月ほど濃いマスに。2015年からの10年分の街のにぎやかさと、動いた地区を地図で見られます。">
+<link rel="canonical" href="https://yuya8696.github.io/town-changelog-site/grass.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="街の便り">
+<meta property="og:title" content="安曇野のにぎやかさ | 街の便り">
+<meta property="og:description" content="会社やお店の出入りが多かった月ほど濃いマスに。2015年からの10年分の街のにぎやかさと、動いた地区を地図で見られます。">
+<meta property="og:url" content="https://yuya8696.github.io/town-changelog-site/grass.html">
+<meta property="og:image" content="https://yuya8696.github.io/town-changelog-site/og/default.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#3f7d4e">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="google-site-verification" content="vipTzOZOik3izfMZbv4QxeIWcPWvlEYu6MY3LwAXkFg">
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"6c6ccd9ce2fb45d7a1aa65b5d27ae106"}'></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Noto+Sans+JP:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a monthly diary of a hometown, calm and exact
+   IDEA a GitHub contribution graph for a town, beside the town's own map
+   PICTURE the grass grid (years x months) and a hex heatmap on the Azumino outline, linked
+   COLOUR white ground, alpine ink, wasabi greens for growth, apple red for closures
+   TYPE Zen Kaku Gothic New + Noto Sans JP
+   LAYOUT laptop: grass left, map right; phone: title, grass, map, list */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1613);--ink:light-dark(#14231d,#e4ece7);--mute:light-dark(#5d6d66,#93a59c);--rule:light-dark(#e2e8e4,#24332d);--panel:light-dark(#f4f7f4,#15201c);--g0:light-dark(#ebefec,#1a2621);--g1:light-dark(#cfe6b8,#24452c);--g2:light-dark(#9fd07a,#2f6b37);--g3:light-dark(#5fae3c,#4a9a43);--g4:light-dark(#2f7a24,#86d06a);--red:light-dark(#c8432b,#ff7b61);--water:light-dark(#5b9fd6,#4e8cc4);--land:light-dark(#f2f5ef,#13201b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:900 clamp(30px,4.2vw,48px)/1.08 "Zen Kaku Gothic New",sans-serif;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance;word-break:auto-phrase}
+h2{font:700 22px/1.3 "Zen Kaku Gothic New",sans-serif;margin:0 0 8px}
+.lede{color:var(--mute);margin:0 0 18px;max-width:70ch}
+.lede b{color:var(--ink)}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.chip{font:600 14px "Noto Sans JP",sans-serif;min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.chip:focus-visible,.cell:focus-visible{outline:3px solid var(--g3);outline-offset:2px}
+.grass{display:grid;grid-template-columns:3.2em repeat(12,minmax(0,1fr)) 3.4em;gap:4px;align-items:center;font-size:13px}
+.grass .h{color:var(--mute);text-align:center}
+.grass .y{color:var(--mute);font-variant-numeric:tabular-nums}
+.grass .t{color:var(--mute);text-align:right;font-variant-numeric:tabular-nums}
+.cell{aspect-ratio:1;border-radius:4px;background:var(--g0);border:0;padding:0;cursor:pointer;position:relative}
+.cell.l1{background:var(--g1)}.cell.l2{background:var(--g2)}.cell.l3{background:var(--g3)}.cell.l4{background:var(--g4)}
+.cell.na{background:transparent;border:1px dashed var(--rule);cursor:default}
+.cell.sel{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.cell.cl::after{content:"";position:absolute;right:2px;top:2px;width:5px;height:5px;border-radius:50%;background:var(--red)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;color:var(--mute);font-size:13px;margin-top:12px}
+.legend span{display:inline-flex;gap:4px;align-items:center}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.mapbox{background:var(--panel);border-radius:14px;padding:14px}
+.maphead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+.big{font:900 clamp(28px,3.4vw,40px)/1 "Zen Kaku Gothic New",sans-serif;font-variant-numeric:tabular-nums}
+.big small{font-size:15px;font-weight:700;color:var(--mute);margin-left:6px}
+.fig{position:relative;height:clamp(320px,42vw,470px)}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;font-size:13px;fill:var(--mute)}
+.split{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--mute)}
+.split b{color:var(--ink);font-variant-numeric:tabular-nums}
+.list{columns:2 300px;column-gap:28px;padding:0;margin:0;list-style:none}
+.list li{break-inside:avoid;padding:8px 0;border-bottom:1px solid var(--rule);display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;font-size:15px}
+.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;white-space:nowrap;align-self:start;margin-top:2px}
+.tag.new{background:var(--g1);color:light-dark(#1e4d17,#e4ffd9)}
+.tag.cls{background:light-dark(#fbe1db,#4a1d15);color:var(--red)}
+.tag.inn{background:light-dark(#dbeafb,#16304a);color:var(--water)}
+.sub{grid-column:2;color:var(--mute);font-size:13px}
+.empty{color:var(--mute)}
+.feed{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:0 28px}
+.feed div{padding:8px 0;border-bottom:1px solid var(--rule);font-size:14px;display:grid;grid-template-columns:8.6em minmax(0,1fr);gap:8px}
+.feed time{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.feed a{color:inherit}
+footer{color:var(--mute);font-size:13px;border-top:1px solid var(--rule)}
+footer p{margin:4px 0}
+#status{color:var(--mute)}
+</style><style>/* 上の「街の便りにもどる」 */.tc-back{display:flex;align-items:center;height:40px;padding:0 max(16px,4vw);background:#f7f4ec;font:600 14px 'Noto Sans JP',system-ui,sans-serif;border-bottom:1px solid #ddd6c6;position:relative;z-index:50;flex:none}.tc-back a{color:#3f7d4e;text-decoration:none}.tc-back a:focus-visible{outline:3px solid currentColor;outline-offset:2px}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tc-back{background:#161a1f;border-color:#2f353c}:root:not([data-theme=light]) .tc-back a{color:#86c795}}:root[data-theme=dark] .tc-back{background:#161a1f;border-color:#2f353c}:root[data-theme=dark] .tc-back a{color:#86c795}</style></head><body><nav class="tc-back" aria-label="サイト"><a id="tc-back" href="index.html">← 街の便りにもどる</a></nav><script>{const m=location.hash.match(/\d{5}/);document.getElementById("tc-back").href="index.html#t"+(m?m[0]:"20220")}</script>
+<header class="band"><div class="wrap">
+<h1 id="title">安曇野のにぎやかさ</h1>
+<p class="lede" id="lede">法人の新規・閉鎖、宿・美容室の開業を、1か月1マスで並べました。マスを選ぶと、その月に街のどこが動いたかを地図に出します。</p>
+<p id="status">データを読み込んでいます…</p>
+</div></header>
+<main class="band" style="padding-top:0"><div class="wrap">
+<div class="chips" role="group" aria-label="表示する変化">
+<button class="chip" id="f-new" aria-pressed="true"><i style="background:var(--g3)"></i>法人の設立</button>
+<button class="chip" id="f-cls" aria-pressed="true"><i style="background:var(--red)"></i>法人の閉鎖</button>
+<button class="chip" id="f-inn" aria-pressed="true"><i style="background:var(--water)"></i>宿の開業</button>
+<button class="chip" id="f-btq" aria-pressed="true"><i style="background:var(--g2)"></i>暮らしのお店</button>
+</div>
+<div class="grid">
+<section aria-labelledby="gh"><h2 id="gh">月ごとの変化の数</h2>
+<div class="grass" id="grass"></div>
+<div class="legend"><span>少ない <i style="background:var(--g0)"></i><i style="background:var(--g1)"></i><i style="background:var(--g2)"></i><i style="background:var(--g3)"></i><i style="background:var(--g4)"></i> 多い</span><span><i style="background:var(--red);border-radius:50%;width:7px;height:7px"></i> 閉鎖が3件以上の月</span><span>右端は年の合計</span></div>
+</section>
+<section class="mapbox" aria-labelledby="mh">
+<div class="maphead"><h2 id="mh">—</h2><div class="big" id="mbig">0<small>件</small></div></div>
+<div class="split" id="msplit"></div>
+<div class="fig"><svg id="map" role="img" aria-label="安曇野市の地図。選んだ期間の変化が多い場所ほど濃い六角形で表示"></svg></div>
+<div class="chips" role="group" aria-label="期間" style="margin:8px 0 0">
+<button class="chip" id="p-month" aria-pressed="true">選んだ月</button>
+<button class="chip" id="p-year" aria-pressed="false">その年まるごと</button>
+</div>
+</section>
+</div>
+<section style="margin-top:28px" aria-labelledby="lh"><h2 id="lh">この期間に起きたこと</h2><ul class="list" id="list"></ul></section>
+<section style="margin-top:36px" aria-labelledby="fh"><h2 id="fh">記録を始めてから観測した変化</h2>
+<p class="lede">ここから下は、日々の取得で前回との差分として見つけた変化です（法人番号の差分と市の新着情報）。</p>
+<div class="feed" id="feed"></div></section>
+</div></main>
+<footer class="band"><div class="wrap" id="foot">
+<p>プロトタイプ。法人の「設立」は、株式会社・合同会社など設立登記をする法人の法人番号の指定日（2015年10月の制度開始より後）です。「閉鎖」は清算の結了・合併などによる登記記録の閉鎖日で、登記官による閉鎖（長く登記のない休眠会社の整理など）は数えていません。所在地は今（閉鎖した法人は閉鎖時）の本店なので、市外で設立されて移ってきた法人も含みます。宿は許可日、美容・理容は検査確認日を開業としています（県の一覧は今ある施設だけなので、廃業した施設は出ません）。法人は登記上の本店所在地なので、支店や個人のお店は含みません。</p>
+<p id="prec"></p><p id="attr"></p>
+</div></footer>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MUNI=(location.hash.match(/\d{5}/)||[])[0]||'20220';
+const state={f:{new:true,cls:true,inn:true,btq:true},sel:null,period:'month'};
+let T='';
+let D=null,changes=[],months=[],byMonth=new Map();
+const KIND={new:'法人の設立',cls:'法人の閉鎖',inn:'宿の開業',btq:'暮らしのお店の開業'};
+const TAGC={new:'new',cls:'cls',inn:'inn',btq:'new'};
+
+function prepare(){
+  const S=D.sources,P=D.places,C=D.cats,ds=D.districts;
+  T=D.name.replace(/市$/,'');document.title=T+'のにぎやかさ';
+  $('map').setAttribute('aria-label',D.name+'の地図。選んだ期間の変化が多い場所ほど濃い六角形で表示');
+  const has=src=>P.some(p=>S[p[0]]===src);
+  if(!has('hotel')){state.f.inn=false;$('f-inn').hidden=true}
+  /* 暮らしのお店 = 美容・理容・銭湯・クリーニング(県の生活衛生の許可) */
+  if(!['barber','beauty','public_bath','cleaning'].some(has)){state.f.btq=false;$('f-btq').hidden=true}
+  for(const p of P){
+    const src=S[p[0]],base={name:p[6],cat:C[p[1]],lat:p[2],lon:p[3],dist:p[7]>=0?ds[p[7]].name:''};
+    if(src==='houjin'){if(p[4])changes.push({...base,k:'new',m:p[4]});if(p[5]&&p[10]!==3)changes.push({...base,k:'cls',m:p[5]})}
+    else if(src==='hotel'&&p[4])changes.push({...base,k:'inn',m:p[4]});
+    else if(['barber','beauty','public_bath','cleaning'].includes(src)&&p[4])changes.push({...base,k:'btq',m:p[4]});
+  }
+  const last=Object.values(D.as_of).filter(Boolean).sort().pop()||'2026-12';
+  const endY=+last.slice(0,4),endM=last.slice(0,7);
+  for(let y=2015;y<=endY;y++)for(let m=1;m<=12;m++){const k=`${y}-${String(m).padStart(2,'0')}`;months.push({k,y,m,na:k<'2015-10'||k>endM})}
+  for(const c of changes){if(!byMonth.has(c.m))byMonth.set(c.m,[]);byMonth.get(c.m).push(c)}
+  const busiest=months.filter(x=>!x.na).map(x=>[x.k,active(byMonth.get(x.k)).length]).sort((a,b)=>b[1]-a[1]);
+  state.sel=months.filter(x=>!x.na&&active(byMonth.get(x.k)).length).pop().k;
+  const yr=y=>changes.filter(c=>c.m.startsWith(y));
+  const y1=String(endY-1),n1=yr(y1).filter(c=>c.k==='new').length,c1=yr(y1).filter(c=>c.k==='cls').length,i1=yr(y1).filter(c=>c.k==='inn').length;
+  $('title').textContent=`${T}は${y1}年、法人の設立${n1}社、閉鎖${c1}社`;
+  $('lede').innerHTML=`${state.f.inn?`同じ年に宿が<b>${i1}軒</b>開業しました。`:''}法人の設立・閉鎖${state.f.inn?'、宿・美容室の開業':''}を、1か月1マスで並べています。いちばん動いた月は<b>${esc(fmtM(busiest[0][0]))}</b>（${busiest[0][1]}件）。マスを選ぶと、その月に街のどこが動いたかを地図に出します。`;
+}
+const active=list=>(list||[]).filter(c=>state.f[c.k]);
+const fmtM=k=>`${+k.slice(0,4)}年${+k.slice(5,7)}月`;
+
+function renderGrass(){
+  const counts=months.map(x=>x.na?0:active(byMonth.get(x.k)).length);
+  const max=Math.max(1,...counts);
+  const lv=n=>n===0?0:Math.min(4,Math.ceil(n/max*4));
+  let h='<span></span>'+Array.from({length:12},(_,i)=>`<span class="h">${i+1}</span>`).join('')+'<span class="t">計</span>';
+  const years=[...new Set(months.map(x=>x.y))];
+  for(const y of years){
+    const row=months.filter(x=>x.y===y);
+    h+=`<span class="y">${y}</span>`;
+    let tot=0;
+    for(const x of row){
+      if(x.na){h+='<span class="cell na" aria-hidden="true"></span>';continue}
+      const list=active(byMonth.get(x.k)),n=list.length,cl=list.filter(c=>c.k==='cls').length;tot+=n;
+      h+=`<button class="cell l${lv(n)}${cl>=3?' cl':''}${x.k===state.sel?' sel':''}" data-k="${x.k}" aria-label="${fmtM(x.k)} ${n}件" title="${fmtM(x.k)}：${n}件"></button>`;
+    }
+    h+=`<span class="t">${tot}</span>`;
+  }
+  $('grass').innerHTML=h;
+}
+
+function periodList(){
+  if(!state.sel)return[];
+  if(state.period==='month')return active(byMonth.get(state.sel));
+  const y=state.sel.slice(0,4);return changes.filter(c=>c.m.startsWith(y)&&state.f[c.k]);
+}
+
+const svg=$('map');
+function drawMap(){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W||!D)return;
+  const bm=D.basemap;let[x0,y0,x1,y1]=bm.bounds;
+  if(MUNI!=='20220'&&changes.length>50){const q=(a,f)=>a[Math.floor((a.length-1)*f)],lo=changes.filter(c=>c.lat!=null).map(c=>c.lon).sort((a,b)=>a-b),la=changes.filter(c=>c.lat!=null).map(c=>c.lat).sort((a,b)=>a-b),A=q(lo,.02),B=q(lo,.98),C=q(la,.02),E=q(la,.98),px=(B-A)*.15,py=(E-C)*.15;x0=Math.max(x0,A-px);x1=Math.min(x1,B+px);y0=Math.max(y0,C-py);y1=Math.min(y1,E+py)}
+  const k=Math.cos((y0+y1)/2*Math.PI/180);
+  const pad=14,sx=(W-2*pad)/((x1-x0)*k),sy=(H-2*pad)/(y1-y0),s=Math.min(sx,sy);
+  const ox=(W-(x1-x0)*k*s)/2,oy=(H-(y1-y0)*s)/2;
+  const X=lon=>ox+(lon-x0)*k*s,Y=lat=>oy+(y1-lat)*s;
+  const path=pts=>pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('');
+  let h=`<defs><clipPath id="clip"><path d="${bm.boundary.map(r=>path(r)+'Z').join('')}"/></clipPath></defs>`;
+  h+=`<path d="${bm.boundary.map(r=>path(r)+'Z').join('')}" fill="var(--land)" stroke="var(--mute)" stroke-width="1.2"/>`;
+  h+='<g clip-path="url(#clip)">';
+  for(const l of bm.lines)h+=`<path d="${path(l.coords)}" fill="none" stroke="${l.kind==='river'?'var(--water)':'var(--mute)'}" stroke-width="${l.kind==='river'?(l.name==='犀川'?2.4:1.3):1.4}" ${l.kind==='rail'?'stroke-dasharray="5 3"':''} opacity=".7"/>`;
+  const list=periodList();
+  const r=Math.max(9,Math.min(W,H)/26),hw=Math.sqrt(3)*r,bins=new Map();
+  for(const c of list){
+    if(c.lat==null)continue;
+    const px=X(c.lon),py=Y(c.lat);
+    let row=Math.round(py/(1.5*r)),col=Math.round((px-(row&1?hw/2:0))/hw);
+    const key=row+','+col;if(!bins.has(key))bins.set(key,{row,col,n:0,cl:0});const b=bins.get(key);b.n++;if(c.k==='cls')b.cl++;
+  }
+  const bmax=Math.max(1,...[...bins.values()].map(b=>b.n));
+  const hex=(cx,cy)=>Array.from({length:6},(_,i)=>{const a=Math.PI/180*(60*i-30);return(cx+r*.95*Math.cos(a)).toFixed(1)+','+(cy+r*.95*Math.sin(a)).toFixed(1)}).join(' ');
+  for(const b of bins.values()){
+    const cx=b.col*hw+(b.row&1?hw/2:0),cy=b.row*1.5*r,t=b.n/bmax;
+    const col=b.cl>b.n/2?'var(--red)':t>.66?'var(--g4)':t>.33?'var(--g3)':'var(--g2)';
+    h+=`<polygon points="${hex(cx,cy)}" fill="${col}" opacity="${(.45+.55*t).toFixed(2)}"><title>${b.n}件</title></polygon>`;
+  }
+  h+='</g>';
+  const lab=MUNI==='20220'?[['穂高',137.875,36.345],['豊科',137.905,36.30],['明科',137.93,36.345],['三郷',137.86,36.255],['堀金',137.85,36.29]]
+    :(bm.landmarks||[]).filter(m=>m.kind==='townhall'||m.name==='松本'||m.name==='波田').map(m=>[m.kind==='townhall'?'市役所':m.name+'駅',m.lon,m.lat]);
+  if(W>420)for(const[n,lo,la]of lab)h+=`<text x="${X(lo)}" y="${Y(la)}" text-anchor="middle">${esc(n)}</text>`;
+  h+=`<text x="${W-8}" y="${H-8}" text-anchor="end" style="font-size:12px">北↑ 地図の下地 © OpenStreetMap</text>`;
+  svg.innerHTML=h;
+}
+
+function renderSide(){
+  const list=periodList();
+  $('mh').textContent=state.period==='month'?fmtM(state.sel):`${state.sel.slice(0,4)}年`;
+  $('mbig').innerHTML=`${list.length}<small>件</small>`;
+  $('msplit').innerHTML=Object.keys(KIND).filter(k=>state.f[k]).map(k=>`<span>${KIND[k]} <b>${list.filter(c=>c.k===k).length}</b></span>`).join('');
+  const sorted=[...list].sort((a,b)=>b.m.localeCompare(a.m)||a.k.localeCompare(b.k));
+  $('list').innerHTML=sorted.length?sorted.slice(0,120).map(c=>`<li><span class="tag ${TAGC[c.k]}">${KIND[c.k].replace('の開業','').replace('法人の','')}</span><span>${esc(c.name)}</span><span class="sub">${esc(c.dist||'地区不明')}・${esc(c.cat)}${state.period==='year'?'・'+(+c.m.slice(5,7))+'月':''}</span></li>`).join('')+(sorted.length>120?`<li class="empty">ほか ${sorted.length-120}件</li>`:''):'<li class="empty">この期間に該当する変化はありません。</li>';
+  drawMap();
+}
+
+function renderFeed(){
+  const L={created:'新規',closed:'閉鎖',renamed:'商号変更',moved:'移転',moved_in:'市内へ移転',moved_out:'市外へ移転',published:'お知らせ',attr_changed:'変更',reopened:'復活'};
+  const ev=D.events.filter(e=>e.source!=='rss').slice(0,24).concat(D.events.filter(e=>e.source==='rss').slice(0,8));
+  ev.sort((a,b)=>b.observed_at.localeCompare(a.observed_at));
+  $('feed').innerHTML=ev.map(e=>{const d=e.observed_at.slice(5).replace('-','/');const label=`${L[e.change_type]||e.change_type}`;
+    const name=/^https?:\/\//i.test(e.url||'')?`<a href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">${esc(e.name)}</a>`:esc(e.name);
+    const extra=e.change_type==='renamed'&&e.before&&e.before.name?`（旧：${esc(e.before.name)}）`:'';
+    return`<div><time>${esc(d)} ${label}</time><span>${name}${extra}${e.noise_flags&&e.noise_flags.includes('backfill')?' <span style="color:var(--mute)">補完</span>':''}</span></div>`}).join('');
+}
+
+function renderAll(){renderGrass();renderSide()}
+$('grass').addEventListener('click',e=>{const b=e.target.closest('.cell[data-k]');if(!b)return;state.sel=b.dataset.k;renderAll()});
+for(const k of Object.keys(state.f))$('f-'+k).addEventListener('click',e=>{state.f[k]=!state.f[k];e.currentTarget.setAttribute('aria-pressed',state.f[k]);renderAll()});
+for(const p of['month','year'])$('p-'+p).addEventListener('click',()=>{state.period=p;$('p-month').setAttribute('aria-pressed',p==='month');$('p-year').setAttribute('aria-pressed',p==='year');renderSide()});
+document.addEventListener('keydown',e=>{if(!state.sel||!['ArrowLeft','ArrowRight'].includes(e.key)||e.target.closest('input'))return;const ok=months.filter(x=>!x.na).map(x=>x.k);let i=ok.indexOf(state.sel)+(e.key==='ArrowRight'?1:-1);if(i>=0&&i<ok.length){state.sel=ok[i];renderAll()}});
+const mapRO=new ResizeObserver(drawMap);mapRO.observe(svg);
+
+Promise.all([`data/${MUNI}.json`,`data/basemap_${MUNI}.json`].map(u=>fetch(u).then(r=>{if(!r.ok)throw new Error(r.status===404?'この市のデータはまだありません':'HTTP '+r.status);return r.json()}))).then(([d,b])=>{d.basemap=b;return d}).then(d=>{
+  D=d;prepare();renderAll();renderFeed();$('status').remove();
+  const PREC=p=>{const t=p.point+p.near+p.district+p.none;return`位置は住所を国土交通省の位置参照情報（地番・街区の代表点）に照らして求めています。${t}件のうち地番まで一致 ${p.point}件、近くの地番 ${p.near}件、地区の代表点付近 ${p.district}件（点が重ならないよう少しずらしています）、位置不明 ${p.none}件（地図には出していません）。`};
+  $('prec').textContent=`${PREC(D.precision)}データの時点：法人 ${D.as_of.houjin||'—'}${D.as_of.food_permit?`、県の生活衛生データ ${D.as_of.food_permit}`:''}。`;
+  $('attr').textContent='出典：'+D.attribution.join(' ／ ');
+}).catch(err=>{$('status').textContent='データを読み込めませんでした：'+err.message});
+}
+</script>
+</body></html>

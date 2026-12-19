@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D タイムラプス</title>
+<meta name="description" content="2015年からの会社やお店の増減を、地図の上の3Dの柱で再生します。駅や学校の目印、バス停と駅の重ね表示も。">
+<link rel="canonical" href="https://yuya8696.github.io/town-changelog-site/timelapse.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="街の便り">
+<meta property="og:title" content="3D タイムラプス | 街の便り">
+<meta property="og:description" content="2015年からの会社やお店の増減を、地図の上の3Dの柱で再生します。駅や学校の目印、バス停と駅の重ね表示も。">
+<meta property="og:url" content="https://yuya8696.github.io/town-changelog-site/timelapse.html">
+<meta property="og:image" content="https://yuya8696.github.io/town-changelog-site/og/default.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#3f7d4e">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="google-site-verification" content="vipTzOZOik3izfMZbv4QxeIWcPWvlEYu6MY3LwAXkFg">
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"6c6ccd9ce2fb45d7a1aa65b5d27ae106"}'></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@700;900&family=Noto+Sans+JP:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: watch the hometown grow, quiet and luminous
+   IDEA a diorama of the basin under the Northern Alps, columns rising as places open; landmarks (city hall, schools, Oito line) as pins
+   PICTURE full-bleed 3D: town outline slab, rivers, columns per 500m cell, new ones glow green, closures flash red
+   COLOUR dusk indigo in both themes, snow white, wasabi green, apple red, river blue
+   TYPE Zen Kaku Gothic New 900 for the year + Noto Sans JP
+   LAYOUT scene fills the screen; year and counts in the top-left corner; timeline bar along the bottom */
+:root{color-scheme:dark;--bg:#0d1526;--ink:#f2f6fb;--mute:#9fb0c8;--g:#8fd16a;--r:#ff7a5c;--w:#6fb8ff}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans JP",system-ui,sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.hud{position:fixed;left:max(3vw,14px);top:12px;max-width:min(440px,calc(100vw - 28px));pointer-events:none}
+.hud h1{font:700 16px "Zen Kaku Gothic New",sans-serif;margin:0;color:var(--mute)}
+.year{font:900 clamp(56px,11vw,96px)/1 "Zen Kaku Gothic New",sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin:2px 0 6px}
+.year small{font-size:.32em;margin-left:6px;color:var(--mute)}
+.seg{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:#ffffff14;margin:0 0 10px;pointer-events:auto}.seg button{font:700 13px "Noto Sans JP",sans-serif;min-height:34px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:var(--mute);cursor:pointer}.seg button[aria-pressed=true]{background:#ffffff3d;color:var(--ink)}.seg button:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+.klab{font-size:12px;color:var(--mute);margin:2px 0 6px}
+.kinds{display:flex;flex-wrap:wrap;gap:6px;pointer-events:auto}
+.kinds button{display:grid;grid-template-columns:auto auto;align-items:center;column-gap:7px;text-align:left;font:600 12px "Noto Sans JP",sans-serif;color:var(--mute);background:#0d1526b8;border:1.5px solid #34425e;border-radius:10px;padding:5px 10px 5px 8px;min-height:44px;cursor:pointer}
+.kinds button i{grid-row:span 2;width:14px;height:14px;border-radius:4px;border:2px solid var(--c)}
+.kinds button b{font:900 19px/1.05 "Zen Kaku Gothic New",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+.kinds button[aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 20%,#0d1526cc)}
+.kinds button[aria-pressed=true] i{background:var(--c)}
+.kinds button[aria-pressed=false] b{color:var(--mute)}
+.kinds button:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+.legend .lg-ic svg{width:12px;height:12px;vertical-align:-2px;margin-right:5px}
+#lg-school svg{fill:#c9e2ff}#lg-st svg{fill:#ffd65c}
+@media (max-width:600px){.hud{right:max(3vw,14px)}.klab{display:none}.kinds{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:4px}.kinds button{grid-template-columns:1fr;padding:3px 6px;min-height:44px}.kinds button i{display:none}.kinds button b{font-size:16px}.kinds button span{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+.knote{font-size:12px;color:var(--mute);margin:6px 0 0;max-width:30em}
+.ticker{margin-top:10px;font-size:13px;min-height:3em;color:var(--ink)}
+.ticker span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ticker i{font-style:normal;color:var(--g);margin-right:6px}
+.ticker i.c{color:var(--r)}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:10px max(3vw,14px) 14px;background:linear-gradient(transparent,#0d1526ee 40%);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}
+.btn{font:700 15px "Noto Sans JP",sans-serif;min-height:44px;min-width:44px;padding:0 16px;border-radius:999px;border:0;background:var(--ink);color:var(--bg);cursor:pointer}
+.btn.ghost{background:#ffffff1c;color:var(--ink)}
+.btn.ghost[aria-pressed=true]{background:#ffffff3d;box-shadow:inset 0 0 0 1.5px #ffffff66}
+.btn:focus-visible,input:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+.track{display:grid;gap:2px}
+input[type=range]{width:100%;height:44px;margin:0;background:transparent;-webkit-appearance:none;appearance:none}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--g) var(--p,0%),#ffffff2e var(--p,0%))}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:#ffffff2e}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--g)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--ink);margin-top:-8px;border:3px solid var(--g)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--ink);border:3px solid var(--g)}
+.ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);padding:0 4px}
+.opts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.legend{position:fixed;right:max(3vw,14px);top:14px;font-size:12px;color:var(--mute);text-align:right;display:grid;gap:3px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+#status{position:fixed;inset:0;display:grid;place-items:center;color:var(--mute)}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+/* 目印: アイコンつきの札 + 地面まで下りる細い棒 + 点. 札がどこを指すか分かるように */
+.lb{position:absolute;left:0;top:0;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;white-space:nowrap;font-size:12px;line-height:1.2;color:#e8eef8;will-change:transform}
+.lb .c{display:inline-flex;align-items:center;gap:4px;padding:2px 6px 2px 4px;border-radius:6px;background:#0d1526d9;border:1px solid #c9d3e355}
+.lb svg{width:14px;height:14px;flex:none;fill:currentColor}
+.lb .s{width:2px;height:12px;background:currentColor;opacity:.85;position:relative}
+.lb .s::after{content:"";position:absolute;left:50%;bottom:-3px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:currentColor;box-shadow:0 0 0 2px #0d1526}
+.lb.far .t{display:none}
+.lb.far .c{padding:2px}
+.lb.hall{color:#f2f6fb}.lb.hall .c{background:#f2f6fb;color:#0d1526;font:700 13px "Noto Sans JP",sans-serif}
+.lb.school{color:#c9e2ff}
+.lb.st{color:#ffd65c}.lb.st .c{color:#e8eef8}
+.lb.rail{color:#ffd65c;font-weight:600;text-shadow:0 0 3px #0d1526,0 0 6px #0d1526}
+.seg{display:inline-flex;border-radius:999px;background:#ffffff1c;padding:3px;gap:2px}
+.seg button{font:600 13px "Noto Sans JP",sans-serif;min-height:38px;padding:0 12px;border:0;border-radius:999px;background:none;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible{outline:3px solid var(--g);outline-offset:1px}
+body.foodmode .track,body.foodmode #play{opacity:.35;pointer-events:none}
+.foot{position:fixed;right:max(3vw,14px);bottom:86px;font-size:11px;color:var(--mute);text-align:right;max-width:60vw}
+/* スマホでは長い注記で地図が隠れるので、短い出典とリンクだけにする */
+.foot-s{display:none;position:fixed;right:14px;left:14px;bottom:128px;font-size:11px;color:var(--mute);text-align:right;margin:0}
+.foot-s a{color:var(--ink)}
+@media(max-width:600px){.foot{display:none!important}.foot-s{display:block}}
+@media(max-width:600px){.bar{grid-template-columns:auto minmax(0,1fr)}.opts{grid-column:1/-1;justify-content:flex-start}.legend{display:none}.foot{bottom:128px;font-size:10px;max-width:none;left:14px}.stats b{font-size:18px}}
+</style><style>/* 上の「街の便りにもどる」 */.tc-back{display:flex;align-items:center;height:40px;padding:0 max(16px,4vw);background:#f7f4ec;font:600 14px 'Noto Sans JP',system-ui,sans-serif;border-bottom:1px solid #ddd6c6;position:relative;z-index:50;flex:none}.tc-back a{color:#3f7d4e;text-decoration:none}.tc-back a:focus-visible{outline:3px solid currentColor;outline-offset:2px}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tc-back{background:#161a1f;border-color:#2f353c}:root:not([data-theme=light]) .tc-back a{color:#86c795}}:root[data-theme=dark] .tc-back{background:#161a1f;border-color:#2f353c}:root[data-theme=dark] .tc-back a{color:#86c795}.tc-back.dk{background:#0b1220!important;border-color:#22304a!important}.tc-back.dk a{color:#9fd98a!important}.tc-back{position:fixed;top:0;left:0;right:0}#stage,#status,#labels{top:40px!important}.hud{top:52px!important}.legend{top:54px!important}</style></head><body><nav class="tc-back dk" aria-label="サイト"><a id="tc-back" href="index.html">← 街の便りにもどる</a></nav><script>{const m=location.hash.match(/\d{5}/);document.getElementById("tc-back").href="index.html#t"+(m?m[0]:"20220")}</script>
+<div id="stage" aria-label="3D地図。施設・法人がある場所に柱が立ち、時間とともに増減する"></div>
+<div id="labels" aria-hidden="true"></div>
+<p id="status">街の模型をつくっています…</p>
+<div class="hud">
+<h1 id="h1">3D タイムラプス</h1>
+<div class="year" id="year">2015<small>年10月</small></div>
+<div class="seg" id="mode" role="group" aria-label="見るもの" hidden><button type="button" data-m="n" aria-pressed="true">お店・会社の数</button><button type="button" data-m="l" aria-pressed="false">地価の変化</button></div><p class="klab" id="klab">地図に立てるもの（押して選ぶ・いくつでも）</p><div class="kinds" id="kinds" role="group" aria-label="地図に立てるもの"></div><p class="knote" id="knote" hidden></p>
+<div class="ticker" id="ticker" aria-live="polite"></div>
+</div>
+<div class="legend" id="legend"><span id="lg-mix"></span><span><i style="background:#ffd65c;height:3px"></i>JR大糸線</span><span id="lg-trn" hidden></span><span id="lg-lnd" hidden></span><span class="lg-ic" id="lg-school"></span><span class="lg-ic" id="lg-st"></span><span id="lg-h">柱の高さ＝500m四方にある数</span><span id="facing">東から北アルプスの方角を見ています</span></div>
+<p class="foot" id="foot"></p><p class="foot-s">地図 © OpenStreetMap contributors ・ <a href="about.html">出典と注意</a></p>
+<div class="bar">
+<button class="btn" id="play" aria-label="再生">▶ 再生</button>
+<div class="track"><input type="range" id="t" min="0" max="0" value="0" aria-label="年月"><div class="ticks" id="ticks"></div></div>
+<div class="opts"><button class="btn ghost" id="trn" aria-pressed="false" hidden>交通</button><button class="btn ghost" id="lbl" aria-pressed="true">目印</button><button class="btn ghost" id="view">真上から</button></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const CELL=0.5; /* km */
+const MUNI=(location.hash.match(/\d{5}/)||[])[0]||'20220';
+let D,months=[],items=[],cells=new Map(),mesh,glow,scene,camera,renderer,controls,T=0,playing=false,topView=false,last=0,labels=[],showLabels=true;
+/* 地図に立てる種類. h=会社・団体 f=飲食店 i=宿 b=美容・理容. ハッシュで渡せる(#20220-h,i) */
+const KINDS=[['h','会社・団体','#9fb8dc'],['f','飲食店','#ffc95c'],['i','宿','#7fd0c4'],['b','暮らしのお店','#e9a3c9'],['m','医療','#c7b8ff']];
+const LAND_HASH=/-price\b/.test(location.hash);
+const fromHash=(location.hash.match(/-([hfibml](?:,[hfibml])*)/)||[])[1];
+let sel=new Set(fromHash?fromHash.split(',').map(k=>k==='l'?'b':k):['h','i','b']); /* 以前の l(銭湯・クリーニング)は b にまとめた */
+const V3=()=>new THREE.Vector3();
+const fmt=k=>`${+k.slice(0,4)}`;
+
+function setup(){
+  const S=D.sources,P=D.places,C=D.cats,bm=D.basemap;
+  const TOWN=D.name.replace(/市$/,'');document.title=TOWN+' 3D タイムラプス';$('h1').textContent=TOWN+' 3D タイムラプス';
+  /* 原点: 安曇野は市域の中心. 山まで広い市は市役所を中心にする */
+  const hall=(bm.landmarks||[]).find(m=>m.kind==='townhall');
+  const [x0,y0,x1,y1]=bm.bounds,lat0=MUNI==='20220'||!hall?(y0+y1)/2:hall.lat,lon0=MUNI==='20220'||!hall?(x0+x1)/2:hall.lon,kx=111.32*Math.cos(lat0*Math.PI/180),ky=110.57;
+  const XY=(lon,lat)=>[(lon-lon0)*kx,-(lat-lat0)*ky];
+  /* 月の並び */
+  const end=(Object.values(D.as_of).filter(Boolean).sort().pop()||'2026-12').slice(0,7);
+  for(let y=2015;;y++){for(let m=1;m<=12;m++){const k=`${y}-${String(m).padStart(2,'0')}`;if(k<'2015-10')continue;months.push(k);if(k===end)break}if(months[months.length-1]===end)break}
+  /* 施設 → セル */
+  for(const p of P){
+    const src=S[p[0]];
+    const kind=src==='houjin'?'h':src==='hotel'?'i':src==='food_permit'?'f':src==='iryo'?'m':'b'; /* b=暮らしのお店(美容・理容・銭湯・クリーニング) m=医療(病院・診療所・歯科) */
+    if(kind==='f'&&!/飲食店営業|喫茶店営業/.test(C[p[1]]))continue; /* 飲食店だけ(製造業などは除く) */
+    if(p[2]==null)continue; /* 位置不明は置かない */
+    const [x,z]=XY(p[3],p[2]);
+    const key=Math.round(x/CELL)+','+Math.round(z/CELL);
+    if(!cells.has(key))cells.set(key,{x:Math.round(x/CELL)*CELL,z:Math.round(z/CELL)*CELL,idx:cells.size});
+    items.push({kind,dorm:p[10]===3,born:p[4]||'0000-00',died:p[5]||'9999-99',cell:cells.get(key),name:p[6],cat:C[p[1]]});
+  }
+  /* 3D */
+  const st=$('stage');
+  renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(2,devicePixelRatio));
+  st.appendChild(renderer.domElement);
+  scene=new THREE.Scene();scene.background=new THREE.Color('#0d1526');scene.fog=new THREE.Fog('#0d1526',38,90);
+  camera=new THREE.PerspectiveCamera(40,1,0.1,400);
+  controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxPolarAngle=1.35;controls.minDistance=8;controls.maxDistance=70;
+  resetView();
+  controls.maxDistance=110;
+  scene.add(new THREE.HemisphereLight('#cfe0ff','#1a2a1c',0.75));
+  const sun=new THREE.DirectionalLight('#fff1d6',0.9);sun.position.set(-20,30,10);scene.add(sun);
+  /* 市の形の台 */
+  const shape=new THREE.Shape();bm.boundary[0].forEach((c,i)=>{const[x,z]=XY(c[0],c[1]);i?shape.lineTo(x,-z):shape.moveTo(x,-z)});
+  const slab=new THREE.ExtrudeGeometry(shape,{depth:0.6,bevelEnabled:false});slab.rotateX(-Math.PI/2);slab.translate(0,-0.6,0);
+  scene.add(new THREE.Mesh(slab,new THREE.MeshLambertMaterial({color:'#1d3326'})));
+  const edge=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(bm.boundary[0].map(c=>{const[x,z]=XY(c[0],c[1]);return new THREE.Vector3(x,0.01,z)})),new THREE.LineBasicMaterial({color:'#7d93b5'}));scene.add(edge);
+  for(const l of bm.lines){const pts=l.coords.map(c=>{const[x,z]=XY(c[0],c[1]);return new THREE.Vector3(x,0.02,z)});
+    if(l.kind==='rail'&&/大糸/.test(l.name)&&pts.length>1){scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(v=>v.setY(.06))),pts.length*3,.07,5,false),new THREE.MeshBasicMaterial({color:'#ffd65c'})));continue}
+    const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),l.kind==='river'?new THREE.LineBasicMaterial({color:'#6fb8ff',transparent:true,opacity:l.name==='犀川'?1:.65}):new THREE.LineDashedMaterial({color:'#c9d3e3',dashSize:.25,gapSize:.18,transparent:true,opacity:.55}));
+    if(l.kind==='rail')line.computeLineDistances();scene.add(line)}
+  addLandmarks(bm,XY);XYF=XY;
+  /* 北アルプス(西側の稜線). 市域に山を含む市では作らない */
+  if(MUNI==='20220'){
+  const mts=new THREE.Group();let s=3;const rnd=()=>(s=s*16807%2147483647)/2147483647;
+  const minX=Math.min(...bm.boundary[0].map(c=>XY(c[0],c[1])[0]));
+  for(let i=0;i<30;i++){const h=2.5+rnd()*4.5,r=2+rnd()*2.4,z=-18+i*0.75+rnd();const cone=new THREE.Mesh(new THREE.ConeGeometry(r,h,5),new THREE.MeshLambertMaterial({color:i%3?'#2a4268':'#324d77',flatShading:true}));cone.position.set(minX-7-rnd()*7,h/2-0.6,z);cone.rotation.y=rnd()*3;mts.add(cone);
+    const cap=new THREE.Mesh(new THREE.ConeGeometry(r*.35,h*.32,5),new THREE.MeshLambertMaterial({color:'#e8f0fb',flatShading:true}));cap.position.set(cone.position.x,h-0.6-h*.16,z);cap.rotation.y=cone.rotation.y;mts.add(cap)}
+  scene.add(mts);}
+  else $('facing').textContent='東から西の山の方角を見ています';
+  /* 柱(インスタンス) */
+  const n=cells.size;
+  const g=new THREE.BoxGeometry(CELL*.78,1,CELL*.78);g.translate(0,.5,0);
+  mesh=new THREE.InstancedMesh(g,new THREE.MeshLambertMaterial({vertexColors:false}),n);mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(mesh);
+  glow=new THREE.InstancedMesh(new THREE.CylinderGeometry(.06,.06,1,6).translate(0,.5,0),new THREE.MeshBasicMaterial({color:'#bff59f',transparent:true,opacity:.8}),n);glow.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(glow);
+  /* スライダー */
+  const t=$('t');t.max=months.length-1;
+  const yrs=[...new Set(months.map(m=>m.slice(0,4)))].filter((y,i,a)=>i%2===0||i===a.length-1);
+  $('ticks').innerHTML=yrs.map(y=>`<span>${y}</span>`).join('');
+  t.addEventListener('input',()=>{T=+t.value;playing=false;$('play').textContent='▶ 再生';update()});
+  window.addEventListener('resize',resize);resize();
+  T=months.length-1;update();
+}
+
+const ICON={
+  school:'<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1.2h3.6l-1 1 1 1H7.9V4l4.6 2.7V13H9V9.6H5V13H1.5V6.7L6.1 4V1.2Z"/></svg>',
+  hall:'<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 .8 13 4.6H1ZM1.6 5.4h10.8v1.1H1.6Zm1 1.6h1.7v4.5H2.6Zm3.55 0h1.7v4.5h-1.7Zm3.55 0h1.7v4.5H9.7ZM1 12h12v1.6H1Z"/></svg>',
+  st:'<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.2 1h7.6c.7 0 1.2.5 1.2 1.2v7.2c0 .7-.5 1.2-1.2 1.2H3.2c-.7 0-1.2-.5-1.2-1.2V2.2C2 1.5 2.5 1 3.2 1Zm.3 1.8v3h7v-3Zm.9 4.7a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8Zm5.2 0a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8ZM3.6 11.4h1.7L4.2 13.4H2.5Zm5.1 0h1.7l1.1 2H9.8Z"/></svg>'};
+function addLandmarks(bm,XY){
+  const box=$('labels');box.textContent='';labels=[];
+  /* far: 遠くから見ているときは名前を隠してアイコンだけ. minor: 遠くでは出さない */
+  const add=(cls,text,v,{far=false,minor=false,stem=true}={})=>{
+    const el=document.createElement('span');el.className='lb '+cls;
+    const c=document.createElement('span');c.className='c';
+    if(ICON[cls])c.insertAdjacentHTML('beforeend',ICON[cls]);
+    const t=document.createElement('span');t.className='t';t.textContent=text;c.append(t);el.append(c);
+    if(stem){const st=document.createElement('i');st.className='s';el.append(st)}
+    box.append(el);labels.push({el,v,far,minor})};
+  for(const m of bm.landmarks||[]){
+    const[x,z]=XY(m.lon,m.lat);
+    if(m.kind==='townhall')add('hall',m.name,new THREE.Vector3(x,.05,z));
+    else if(m.kind==='school')add('school',m.name.replace('小学校','小').replace('中学校','中').replace('義務教育学校',''),new THREE.Vector3(x,.05,z),{far:true});
+    else if(m.kind==='station'){const d=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,.08,10),new THREE.MeshBasicMaterial({color:'#ffd65c'}));d.position.set(x,.08,z);scene.add(d);add('st',m.name+'駅',new THREE.Vector3(x,.12,z),{far:true,minor:!/^(穂高|豊科|明科|松本|波田)$/.test(m.name)})}
+  }
+  const has=k=>(bm.landmarks||[]).some(m=>m.kind===k);
+  $('lg-school').innerHTML=has('school')?ICON.school+'小・中学校（近づくと名前）':'';
+  $('lg-st').innerHTML=has('station')?ICON.st+'駅':'';
+  const oito=bm.lines.filter(l=>l.kind==='rail'&&/大糸/.test(l.name)).sort((a,b)=>b.coords.length-a.coords.length)[0];
+  if(oito){const c=oito.coords[Math.floor(oito.coords.length*.3)],[x,z]=XY(c[0],c[1]);add('rail','JR大糸線',new THREE.Vector3(x,.6,z),{stem:false})}
+}
+const PV=new THREE.Vector3();
+function placeLabels(){
+  const w=innerWidth,h=innerHeight,near=camera.position.distanceTo(controls.target)<26;
+  for(const l of labels){
+    if(!showLabels||(l.minor&&!near)){l.el.style.display='none';continue}
+    l.el.classList.toggle('far',l.far&&!near);
+    PV.copy(l.v).project(camera);
+    const vis=PV.z<1&&Math.abs(PV.x)<1.1&&Math.abs(PV.y)<1.1;
+    l.el.style.display=vis?'':'none';
+    if(vis)l.el.style.transform=`translate(${((PV.x+1)/2*w).toFixed(0)}px,${((1-PV.y)/2*h).toFixed(0)}px) translate(-50%,-100%)`;
+  }
+}
+
+function resetView(){const f=innerWidth<600?1.45:1;if(topView){camera.position.set(0,46*f,0.01)}else{camera.position.set(31*f,20*f,8*f)}controls.target.set(0,0,0);controls.update()}
+
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+
+const M=new THREE.Matrix4(),col=new THREE.Color(),cOld=new THREE.Color('#8aa0c2'),cNew=new THREE.Color('#8fd16a'),cRed=new THREE.Color('#ff7a5c'),cFood=new THREE.Color('#ffc95c');
+function update(){
+  const now=months[T],t=$('t');t.value=T;t.style.setProperty('--p',(T/Math.max(1,months.length-1)*100)+'%');
+  const y=+now.slice(0,4),mo=+now.slice(5,7);
+  $('year').innerHTML=`${y}<small>年${mo}月</small>`;
+  updateLand();
+  const recent=`${y-3}-${now.slice(5,7)}`;
+  const agg=new Map();const cnt={h:0,i:0,b:0,f:0,m:0};const ticks=[];
+  for(const it of items){
+    const alive=it.born<=now&&it.died>now,closing=it.died===now&&!it.dorm;
+    if(alive)cnt[it.kind]++;
+    if(!sel.has(it.kind))continue;
+    if(!alive&&!closing)continue;
+    let a=agg.get(it.cell.idx);if(!a){a={n:0,fresh:0,cl:0,born:0,food:0};agg.set(it.cell.idx,a)}
+    if(alive){a.n++;if(it.kind==='f')a.food++;if(it.born>recent)a.fresh++;if(it.born===now){a.born++;ticks.push(['新規',it])}}
+    if(closing){a.cl++;ticks.push(['閉鎖',it])}
+  }
+  /* 1種類だけのときは柱をその種類の色に. 複数のときは新しい・前から・閉じたで色分け */
+  const one=sel.size===1?new THREE.Color(KINDS.find(k=>sel.has(k[0]))[2]):null;
+  for(const c of cells.values()){
+    const a=agg.get(c.idx);const h=a?Math.max(0.08,Math.sqrt(a.n+a.cl)*0.5):0.0001;
+    M.makeScale(1,h,1);M.setPosition(c.x,0,c.z);mesh.setMatrixAt(c.idx,M);
+    if(a){if(a.cl&&a.cl>=a.born)col.copy(cRed);else if(one)col.copy(one);else if(a.food>a.n/2)col.copy(cFood);else col.copy(cOld).lerp(cNew,Math.min(1,a.fresh/Math.max(1,a.n)*2.2))}else col.copy(cOld);
+    mesh.setColorAt(c.idx,col);
+    const gh=a&&a.born?h+2.5+a.born*1.2:0.0001;M.makeScale(1,gh,1);M.setPosition(c.x,0,c.z);glow.setMatrixAt(c.idx,M);
+  }
+  mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;glow.instanceMatrix.needsUpdate=true;
+  for(const [k] of KINDS){const b=$('k-'+k);if(b)b.querySelector('b').textContent=cnt[k].toLocaleString()}
+  const tk=$('ticker');tk.textContent='';
+  for(const[k,it]of ticks.slice(0,3)){const s=document.createElement('span');const i=document.createElement('i');i.textContent=k;if(k==='閉鎖')i.className='c';s.append(i,document.createTextNode(it.name));tk.append(s)}
+  if(ticks.length>3){const s=document.createElement('span');s.textContent=`ほか ${ticks.length-3}件`;s.style.color='var(--mute)';tk.append(s)}
+}
+
+function loop(ts){
+  requestAnimationFrame(loop);
+  if(playing&&ts-last>260){last=ts;if(T<months.length-1){T++;update()}else{playing=false;$('play').textContent='▶ 再生'}}
+  controls.update();renderer.render(scene,camera);placeLabels();
+}
+
+$('play').addEventListener('click',()=>{if(!D)return;if(!playing&&T>=months.length-1)T=0;playing=!playing;$('play').textContent=playing?'❚❚ 停止':'▶ 再生';update()});
+function legend(){
+  const one=sel.size===1?KINDS.find(k=>sel.has(k[0])):null;
+  $('lg-mix').innerHTML=one?`<span><i style="background:${one[2]}"></i>${one[1]}</span><br><span><i style="background:#ff7a5c"></i>この月に閉じた</span>`
+    :`<span><i style="background:#8fd16a"></i>3年以内に設立・開業</span><br><span><i style="background:#8aa0c2"></i>それより前から</span><br><span><i style="background:#ff7a5c"></i>この月に閉じた</span>${sel.has('f')?'<br><span><i style="background:#ffc95c"></i>飲食店が多い</span>':''}`;
+}
+function applyKinds(){
+  for(const [k] of KINDS){const b=$('k-'+k);if(b)b.setAttribute('aria-pressed',sel.has(k))}
+  /* 飲食店は開店日が分からないので、飲食店だけのときは年の再生を止める */
+  const foodOnly=sel.size===1&&sel.has('f');
+  document.body.classList.toggle('foodmode',foodOnly);
+  if(foodOnly){playing=false;$('play').textContent='▶ 再生';T=months.length-1}
+  $('knote').hidden=!(sel.has('f')||sel.has('m'));
+  const cov=D.food_coverage?`${D.name}の飲食店は、営業者が公開を希望した約${Math.round(D.food_coverage.shown/D.food_coverage.total*100)}%（${D.food_coverage.shown.toLocaleString()}件／許可${D.food_coverage.total.toLocaleString()}件）だけです。`:'';
+  const fm=sel.has('f')?`飲食店は開店日が分からないので、${(D.as_of.food_permit||'').replace(/-(\d+)-\d+$/,(m,mo)=>`年${+mo}月`)}時点で今ある店として立てています${foodOnly?'（年の再生には動きません）':''}。${cov}`:'';
+  const mm=sel.has('m')?'医療は開設日が分からないので、半年ごとの一覧に新しく載った月から立てています（2024年12月以降だけ。開設とは限りません）。':'';
+  $('knote').textContent=[fm,mm].filter(Boolean).join(' ');
+  legend();
+  try{history.replaceState(null,'',`#${MUNI}-${landOn?'price':KINDS.map(k=>k[0]).filter(k=>sel.has(k)).join(',')}`)}catch(e){}
+  update();
+}
+function buildKinds(){
+  const have=KINDS.filter(([k])=>HAS[k]);
+  sel=new Set([...sel].filter(k=>HAS[k]));if(!sel.size)sel=new Set(have.map(k=>k[0]).filter(k=>k!=='f'));
+  /* 1種類しかない市(松本は会社・団体だけ)では、押せないボタンを並べない */
+  $('klab').hidden=have.length<2;
+  $('kinds').innerHTML=have.map(([k,name,c])=>`<button id="k-${k}" style="--c:${c}" aria-pressed="false"${have.length<2?' disabled':''}><i></i><b>0</b><span>${name}</span></button>`).join('');
+  $('kinds').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const k=b.id.slice(2);
+    if(sel.has(k)){if(sel.size>1)sel.delete(k)}else sel.add(k);applyKinds()});
+}
+const HAS={h:false,i:false,b:false,f:false,m:false};
+/* 地価の変化(見るものの切り替え): 「お店・会社の数」と入れ替えて、同じ500m四方の柱で地価を見せる.
+   交通・目印はどちらの見方にも重ねられる. 地価公示は市内で数十地点しかないので、近く(1.5km以内)の地点の値段から
+   距離で重みをつけて推し量る(地点のない場所は立てない). 高さ＝推定の1坪の値段、色＝最初の年からの変化(青＝下がった〜灰＝±数%〜ピンク＝上がった).
+   data/land_<市>.json があるときだけ切り替えが出る */
+const LAND_R=1.5;
+const FOOT_L='地価公示（国土交通省・国土数値情報）は、市内の数十地点で毎年1月1日時点の1平方メートルあたりの値段を調べたものです。地点は毎年同じとは限りません。柱は、近く1.5km以内の地点の値段から距離で重みをつけて推し量った値で、地点のない場所には立てていません。色は最初の年との比べです。2015〜2026年の年ごとの動きで、月ごとの動きではありません。';
+let FOOT0='',landG=null,landCells=[],landYears=[],landMesh=null,landBase=0,landOn=false,landDots=null;
+function addLand(d,XY){
+  landYears=d.years;
+  const pts=d.points.filter(p=>p[4]!=null).map(p=>{const[x,z]=XY(p[5],p[4]);return{x,z,pr:p[8]}});
+  const est=(x,z,i)=>{let sw=0,s=0;for(const q of pts){const v=q.pr[i];if(v==null)continue;const dd=(x-q.x)**2+(z-q.z)**2;if(dd>LAND_R*LAND_R)continue;const w=1/(dd+.04);sw+=w;s+=w*v}return sw?s/sw:null};
+  for(const c of cells.values()){const pr=landYears.map((_,i)=>est(c.x,c.z,i));if(pr.some(v=>v!=null))landCells.push({x:c.x,z:c.z,pr})}
+  if(!landCells.length)return;
+  landBase=landYears.indexOf(+months[0].slice(0,4));
+  landG=new THREE.Group();landG.visible=false;scene.add(landG);
+  landMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(CELL*.78,1,CELL*.78).translate(0,.5,0),new THREE.MeshLambertMaterial(),landCells.length);
+  landMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);landG.add(landMesh);
+  landDots=new THREE.Group();landG.add(landDots);  /* 実際の地点(小さな白い点) */
+  const dg=new THREE.SphereGeometry(.07,8,6),dm=new THREE.MeshBasicMaterial({color:'#ffffff'});
+  for(const q of pts){const m=new THREE.Mesh(dg,dm);m.position.set(q.x,.05,q.z);landDots.add(m)}
+  $('lg-lnd').innerHTML=`<span><i style="background:linear-gradient(90deg,#6fa8ff,#d9dde6,#ff8f7a);width:34px"></i>色＝${months[0].slice(0,4)}年からの地価の変化<br><b style="color:#6fa8ff">青</b>下がった・灰は±数％・<b style="color:#ff8f7a">ピンク</b>上がった</span><br><span>柱の高さ＝1坪の値段（推定）</span><br><span style="opacity:.8">白い点＝地価公示の地点。近く1.5km以内から推し量っています</span>`;
+  $('lg-lnd').style.cssText='max-width:300px;line-height:1.5';
+  const seg=$('mode');seg.hidden=false;
+  seg.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m==='l')));
+  if(LAND_HASH)setMode(true);
+}
+function setMode(on){
+  if(!landG||on===landOn)return;
+  landOn=on;
+  $('mode').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.m==='l')===on));
+  landG.visible=on;mesh.visible=glow.visible=!on;
+  for(const id of ['klab','kinds','knote','ticker','lg-mix','lg-h'])$(id).style.display=on?'none':'';
+  if(on){$('foot').textContent=FOOT_L}
+  else if(FOOT0)$('foot').textContent=FOOT0;
+  $('lg-lnd').hidden=!on;
+  try{history.replaceState(null,'',`#${MUNI}-${on?'price':KINDS.map(k=>k[0]).filter(k=>sel.has(k)).join(',')}`)}catch(e){}
+  if(on){playing=false;$('play').textContent='▶ 再生'}
+  update();
+}
+const LC_DN=new THREE.Color('#6fa8ff'),LC_MID=new THREE.Color('#d9dde6'),LC_UP=new THREE.Color('#ff8f7a');
+function updateLand(){
+  if(!landG||!landOn)return;
+  const y=+months[T].slice(0,4),i=landYears.indexOf(y),M=new THREE.Matrix4(),col=new THREE.Color();
+  landCells.forEach((c,k)=>{
+    const v=i>=0?c.pr[i]:null;
+    if(v==null){M.makeScale(1,.0001,1);col.copy(LC_MID)}
+    else{M.makeScale(1,.2+(v*3.30579/1e4)*.16,1);  /* 万円/坪 × 0.16 */
+      const b=landBase>=0?c.pr[landBase]:null,r=b?Math.max(-.15,Math.min(.15,v/b-1))/.15:0;  /* ±15%で色いっぱい(10年で市の地価はおおむねこの範囲) */
+      col.copy(LC_MID).lerp(r>=0?LC_UP:LC_DN,Math.abs(r))}
+    M.setPosition(c.x,0,c.z);landMesh.setMatrixAt(k,M);landMesh.setColorAt(k,col)});
+  landMesh.instanceMatrix.needsUpdate=true;if(landMesh.instanceColor)landMesh.instanceColor.needsUpdate=true;
+}
+/* 交通の重ね表示: バス停(平日の便数で大きさ)と駅(乗降客数で柱の高さ). data/transit_<市>.json があるときだけ */
+let transitG=null,XYF=null;
+function addTransit(t,XY){
+  transitG=new THREE.Group();transitG.visible=false;scene.add(transitG);
+  const disc=new THREE.CylinderGeometry(1,1,.05,12),busM=new THREE.MeshBasicMaterial({color:'#5fd3ff',transparent:true,opacity:.85});
+  for(const s of t.stops){if(s[1]==null||!s[3])continue;const[x,z]=XY(s[2],s[1]);const r=.05+Math.sqrt(s[3])*.022;const m=new THREE.Mesh(disc,busM);m.scale.set(r,1,r);m.position.set(x,.06,z);transitG.add(m)}
+  const ys=t.years,col=new THREE.CylinderGeometry(.12,.12,1,10).translate(0,.5,0),stM=new THREE.MeshLambertMaterial({color:'#ffd65c'});
+  for(const st of t.stations){if(st[1]==null)continue;const v=st[5],li=[...ys.keys()].reverse().find(i=>v[i]!=null);if(li==null)continue;
+    const[x,z]=XY(st[2],st[1]);const m=new THREE.Mesh(col,stM);m.scale.y=.3+Math.sqrt(v[li])*.03;m.position.set(x,0,z);transitG.add(m)}
+  const b=$('trn');b.hidden=false;
+  b.addEventListener('click',e=>{transitG.visible=!transitG.visible;e.currentTarget.setAttribute('aria-pressed',transitG.visible);$('lg-trn').hidden=!transitG.visible});
+  $('lg-trn').innerHTML=`<span><i style="background:#5fd3ff;border-radius:50%"></i>バス停（平日の便数で大きさ）</span>${t.stations.length?`<br><span><i style="background:#ffd65c"></i>駅（乗り降りの人数で高さ・${t.as_of.ridership_year||''}年度）</span>`:''}`;
+}
+$('lbl').addEventListener('click',e=>{showLabels=!showLabels;e.currentTarget.setAttribute('aria-pressed',showLabels)});
+$('view').addEventListener('click',e=>{topView=!topView;e.currentTarget.textContent=topView?'斜めから':'真上から';resetView()});
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight'&&T<months.length-1){T++;update()}if(e.key==='ArrowLeft'&&T>0){T--;update()}if(e.key===' '){e.preventDefault();$('play').click()}});
+
+Promise.all([`data/${MUNI}.json`,`data/basemap_${MUNI}.json`].map(u=>fetch(u).then(r=>{if(!r.ok)throw new Error(r.status===404?'この市のデータはまだありません':'HTTP '+r.status);return r.json()}))).then(([d,b])=>{d.basemap=b;return d}).then(d=>{
+  D=d;if(!window.THREE){throw new Error('3D ライブラリを読み込めませんでした')}
+  setup();$('status').remove();requestAnimationFrame(loop);
+  for(const it of items)HAS[it.kind]=true;
+  buildKinds();applyKinds();
+  fetch(`data/land_${MUNI}.json`).then(r=>r.ok?r.json():null).then(d=>{if(d)addLand(d,XYF)}).catch(()=>{});
+  fetch(`data/transit_${MUNI}.json`).then(r=>r.ok?r.json():null).then(t=>{if(t)addTransit(t,XYF)}).catch(()=>{});
+  const PREC=p=>{const t=p.point+p.near+p.district+p.none;return`位置は住所を国土交通省の位置参照情報（地番・街区の代表点）に照らして求めています。${t}件のうち地番まで一致 ${p.point}件、近くの地番 ${p.near}件、地区の代表点付近 ${p.district}件（点が重ならないよう少しずらしています）、位置不明 ${p.none}件（地図には出していません）。`};
+  const p=D.precision;
+  FOOT0=`法人＝株式会社・合同会社などの法人番号の指定日（設立）と登記記録の閉鎖日。2015年10月以前からある法人、設立日の分からない法人は最初から立てています。登記官による閉鎖（休眠会社の整理など）は赤く光らせません。宿＝許可日、美容・理容＝検査確認日。宿・美容・理容は今の一覧にある施設だけなので、途中で廃業した施設は出ず、閉じる動きもありません。${HAS.f?`飲食店（飲食店営業・喫茶店営業の許可。仕出し・給食なども含む）は許可日が更新で変わるため時間の動きはなく、${D.as_of.food_permit||''}時点の一覧を、過去の年にもそのまま立てています（昔はなかった店も立っています）。`:''}目印は OpenStreetMap の学校・市役所・駅（登録のない学校は出ません）。${PREC(p)}地図の下地 © OpenStreetMap contributors。プロトタイプ。`;
+  $('foot').textContent=landOn?FOOT_L:FOOT0;
+}).catch(err=>{$('status').textContent='読み込めませんでした：'+err.message});
+}
+</script>
+</body></html>
