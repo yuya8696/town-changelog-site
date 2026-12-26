@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>安曇野 街の株価</title>
+<meta name="description" content="市内に本店を置く会社の数を株価に、設立と閉鎖を出来高に見立てて、地区ごとに比べます。">
+<link rel="canonical" href="https://yuya8696.github.io/town-changelog-site/stock.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="街の便り">
+<meta property="og:title" content="安曇野 街の株価 | 街の便り">
+<meta property="og:description" content="市内に本店を置く会社の数を株価に、設立と閉鎖を出来高に見立てて、地区ごとに比べます。">
+<meta property="og:url" content="https://yuya8696.github.io/town-changelog-site/stock.html">
+<meta property="og:image" content="https://yuya8696.github.io/town-changelog-site/og/default.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#3f7d4e">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="google-site-verification" content="vipTzOZOik3izfMZbv4QxeIWcPWvlEYu6MY3LwAXkFg">
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"6c6ccd9ce2fb45d7a1aa65b5d27ae106"}'></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@500;800&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a financial newspaper's markets page, played straight
+   IDEA the town as a listed stock: price = active companies, volume = openings and closures, districts as tickers
+   PICTURE one wide price chart with volume bars, population as a thin second line; ticker table with sparklines
+   COLOUR salmon paper, ink, teal for up, claret for down
+   TYPE Libre Franklin 800 for figures + Noto Sans JP
+   LAYOUT headline finding and key figures on top, wide chart, then the ticker board */
+:root{color-scheme:light dark;--bg:light-dark(#fff1e5,#1c1512);--ink:light-dark(#1a1817,#f2e9e1);--mute:light-dark(#66605a,#a89b90);--rule:light-dark(#e3cfbf,#3a2e28);--up:light-dark(#0d7680,#4fc3cc);--dn:light-dark(#990f3d,#ff6b8e);--pop:light-dark(#8a6d3b,#d8b46a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,44px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.mast{display:flex;justify-content:space-between;gap:12px;border-bottom:2px solid var(--ink);padding-bottom:8px;font-size:14px;color:var(--mute);flex-wrap:wrap}
+.mast b{color:var(--ink);font:800 16px "Libre Franklin","Noto Sans JP",sans-serif}
+h1{font:900 clamp(28px,4vw,44px)/1.12 "Noto Sans JP",sans-serif;letter-spacing:-.02em;margin:18px 0 8px;text-wrap:balance;word-break:auto-phrase;max-width:24em}
+.lede{color:var(--mute);margin:0 0 18px;max-width:70ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);margin-bottom:18px}
+.figs div{padding:10px 14px 10px 0}
+.figs span{display:block;font-size:13px;color:var(--mute)}
+.figs b{font:800 clamp(24px,3vw,32px)/1.1 "Libre Franklin",sans-serif;font-variant-numeric:tabular-nums}
+.figs i{font-style:normal;font:800 14px "Libre Franklin",sans-serif;margin-left:6px}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.ctrl{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
+.ctrl button{font:700 14px "Noto Sans JP",sans-serif;min-height:40px;padding:0 14px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+.ctrl button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.ctrl button:focus-visible{outline:3px solid var(--up);outline-offset:2px}
+.fig{position:relative;height:clamp(300px,40vw,440px)}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px "Libre Franklin","Noto Sans JP",sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.note{font-size:13px;color:var(--mute)}
+h2{font:900 22px/1.3 "Noto Sans JP",sans-serif;margin:30px 0 4px;border-top:2px solid var(--ink);padding-top:10px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-size:13px;color:var(--mute);font-weight:700;text-align:right;padding:8px 10px;border-bottom:1px solid var(--ink);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td{padding:9px 10px;border-bottom:1px solid var(--rule);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td b{font:800 16px "Libre Franklin","Noto Sans JP",sans-serif}
+td small{display:block;color:var(--mute);font-size:12px}
+td svg{width:120px;height:30px;vertical-align:middle}
+tr.sel td{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+tbody tr{cursor:pointer}
+tbody tr:focus-visible{outline:3px solid var(--up);outline-offset:-3px}
+footer{color:var(--mute);font-size:13px}
+footer p{margin:4px 0;max-width:90ch}
+@media(max-width:600px){td svg{width:70px}th,td{padding:7px 5px}table{font-size:13px}.hide-s{display:none}}
+</style><style>/* 上の「街の便りにもどる」 */.tc-back{display:flex;align-items:center;height:40px;padding:0 max(16px,4vw);background:#f7f4ec;font:600 14px 'Noto Sans JP',system-ui,sans-serif;border-bottom:1px solid #ddd6c6;position:relative;z-index:50;flex:none}.tc-back a{color:#3f7d4e;text-decoration:none}.tc-back a:focus-visible{outline:3px solid currentColor;outline-offset:2px}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tc-back{background:#161a1f;border-color:#2f353c}:root:not([data-theme=light]) .tc-back a{color:#86c795}}:root[data-theme=dark] .tc-back{background:#161a1f;border-color:#2f353c}:root[data-theme=dark] .tc-back a{color:#86c795}</style></head><body><nav class="tc-back" aria-label="サイト"><a id="tc-back" href="index.html">← 街の便りにもどる</a></nav><script>{const m=location.hash.match(/\d{5}/);document.getElementById("tc-back").href="index.html#t"+(m?m[0]:"20220")}</script>
+<div class="band"><div class="wrap">
+<div class="mast"><b id="mast">街の株価</b><span id="asof">データ読み込み中…</span></div>
+<h1 id="title">街の「株価」を読み込んでいます</h1>
+<p class="lede" id="lede">市内に本店を置く法人の数を株価、その月の新規と閉鎖を出来高に見立てています。地区は銘柄です。</p>
+<div class="figs" id="figs"></div>
+<div class="ctrl" role="group" aria-label="期間"><button id="r-all" aria-pressed="true">全期間</button><button id="r-5" aria-pressed="false">5年</button><button id="r-1" aria-pressed="false">1年</button></div>
+<div class="fig"><svg id="chart" role="img" aria-label="法人数の推移と、月ごとの新規・閉鎖の数"></svg></div>
+<p class="note" id="cnote"></p>
+<h2>銘柄一覧（地区）</h2>
+<p class="note">行を選ぶと、上のチャートがその地区に切り替わります。もう一度選ぶと市全体に戻ります。</p>
+<div class="scroll"><table><thead><tr><th>銘柄</th><th>株価（法人数）</th><th>前年比</th><th class="hide-s">5年前比</th><th class="hide-s">年間の新規／閉鎖</th><th>5年の値動き</th></tr></thead><tbody id="tb"></tbody></table></div>
+</div></div>
+<footer class="band"><div class="wrap">
+<p>プロトタイプ。株価＝その月末に市内（地区内）に本店がある法人の数。2015年10月の制度開始より前からある法人は最初から数えます。会社など設立の登記をする法人は法人番号の指定日を設立とし、それ以外（国・自治体の機関、外国会社など）は指定日を設立とみなさず最初から数えています。登記記録の閉鎖日で減らします。株価になぞらえているだけで、街の景気や価値を表す指標ではありません。出来高の「閉鎖」は清算の結了・合併などで、登記官による閉鎖（休眠会社の整理など）は株価からは引きますが出来高には入れていません。市外からの移転や市外への移転は今の所在地で数えているので、過去の値は少しずれます。人口は長野県 毎月人口異動調査（各月1日現在）です。</p>
+<p id="attr"></p>
+</div></footer>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let D,months=[],series={},popMap=new Map(),range='all',sel=null;
+const MUNI=(location.hash.match(/\d{5}/)||[])[0]||'20220';
+let AREAS=['穂高','豊科','三郷','堀金','明科'],TOWN='';
+const pct=(a,b)=>b?((a-b)/b*100):0;
+const sgn=v=>(v>0?'+':v<0?'−':'±')+Math.abs(v).toFixed(1)+'%';
+const cls=v=>v>0?'up':v<0?'dn':'';
+
+function prep(){
+  const hj=D.places.filter(p=>D.sources[p[0]]==='houjin');
+  const end=(D.as_of.houjin||'2026-12').slice(0,7);
+  for(let y=2015;;y++){let stop=false;for(let m=1;m<=12;m++){const k=`${y}-${String(m).padStart(2,'0')}`;if(k<'2015-10')continue;months.push(k);if(k===end){stop=true;break}}if(stop)break}
+  const keyOf=p=>p[7]>=0?D.districts[p[7]].name.split(' ')[0]:'';
+  TOWN=D.name.replace(/市$/,'');document.title=TOWN+' 街の株価';$('mast').textContent='街の株価 '+TOWN;
+  if(MUNI!=='20220'){const cnt={};for(const p of hj)if(!p[5]){const k=keyOf(p);if(k)cnt[k]=(cnt[k]||0)+1}AREAS=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>x[0])}
+  for(const key of ['all',...AREAS]){
+    const list=key==='all'?hj:hj.filter(p=>keyOf(p)===key);
+    series[key]=months.map(m=>{let n=0,b=0,c=0,z=0;for(const p of list){const born=p[4]||'0000-00',died=p[5]||'9999-99';if(born<=m&&died>m)n++;if(p[4]===m)b++;if(p[5]===m){if(p[10]===3)z++;else c++}}return{m,n,b,c,z}});
+  }
+  for(const r of D.population||[])popMap.set(r[0],r[1]);
+}
+
+function view(){const s=series[sel||'all'];const n=range==='all'?s.length:range==='5'?61:13;return s.slice(-n)}
+
+const svg=$('chart');
+function draw(){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W||!D)return;
+  const v=view(),narrow=W<520;
+  const L=8,R=narrow?52:64,T=14,B=26,volH=Math.round(H*.2),gap=14;
+  const pH=H-T-B-volH-gap;
+  const ns=v.map(d=>d.n),lo=Math.min(...ns),hi=Math.max(...ns),padv=Math.max(2,(hi-lo)*.12);
+  const y0=lo-padv,y1=hi+padv;
+  const X=i=>L+(W-L-R)*(v.length===1?.5:i/(v.length-1)),Y=n=>T+pH*(1-(n-y0)/(y1-y0));
+  const vmax=Math.max(1,...v.map(d=>Math.max(d.b,d.c)));
+  const bw=Math.max(1,(W-L-R)/v.length*.38);
+  let h='';
+  const step=niceStep((y1-y0)/4);
+  for(let t=Math.ceil(y0/step)*step;t<=y1;t+=step)h+=`<line x1="${L}" x2="${W-R}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--rule)"/><text x="${W-R+6}" y="${Y(t)+4}">${t.toLocaleString()}</text>`;
+  /* 人口(市全体のみ) */
+  if(!sel){const pp=v.map((d,i)=>[i,popMap.get(d.m)]).filter(x=>x[1]);if(pp.length>1){const pl=Math.min(...pp.map(x=>x[1])),ph=Math.max(...pp.map(x=>x[1]));const PY=p=>T+pH*(1-(p-pl)/((ph-pl)||1))*.9+pH*.05;h+=`<path d="${pp.map((x,j)=>(j?'L':'M')+X(x[0]).toFixed(1)+' '+PY(x[1]).toFixed(1)).join('')}" fill="none" stroke="var(--pop)" stroke-width="1.5" stroke-dasharray="4 3"/>`;const lx=pp[pp.length-1];h+=`<text x="${X(lx[0])-4}" y="${PY(lx[1])+16}" text-anchor="end" style="fill:var(--pop)">人口 ${lx[1].toLocaleString()}</text>`}}
+  /* 株価 */
+  const line=v.map((d,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(d.n).toFixed(1)).join('');
+  const up=v[v.length-1].n>=v[0].n;
+  h+=`<path d="${line}L${X(v.length-1)} ${T+pH}L${X(0)} ${T+pH}Z" fill="${up?'var(--up)':'var(--dn)'}" opacity=".1"/><path d="${line}" fill="none" stroke="${up?'var(--up)':'var(--dn)'}" stroke-width="2.4"/>`;
+  const last=v[v.length-1];h+=`<circle cx="${X(v.length-1)}" cy="${Y(last.n)}" r="4" fill="var(--ink)"/>`;
+  /* 出来高 */
+  const vb=T+pH+gap+volH;
+  for(let i=0;i<v.length;i++){const d=v[i];h+=`<rect x="${X(i)-bw}" y="${vb-volH*d.b/vmax}" width="${bw}" height="${volH*d.b/vmax}" fill="var(--up)" opacity=".75"/><rect x="${X(i)}" y="${vb-volH*d.c/vmax}" width="${bw}" height="${volH*d.c/vmax}" fill="var(--dn)" opacity=".75"/>`}
+  h+=`<text x="${W-R+6}" y="${vb-volH+10}">出来高</text><text x="${W-R+6}" y="${vb}">${vmax}件</text>`;
+  /* 年ラベル */
+  const yrs=[...new Set(v.map(d=>d.m.slice(0,4)))];const every=Math.ceil(yrs.length/(narrow?4:8));
+  v.forEach((d,i)=>{if(d.m.endsWith('-01')||(i===0&&range!=='all')){const y=d.m.slice(0,4);if(range==='1'||yrs.indexOf(y)%every===0)h+=`<text x="${X(i)}" y="${H-6}" text-anchor="middle">${range==='1'?+d.m.slice(5)+'月':y}</text>`}});
+  if(range==='1')v.forEach((d,i)=>{if(i%3===0&&!d.m.endsWith('-01'))h+=`<text x="${X(i)}" y="${H-6}" text-anchor="middle">${+d.m.slice(5)}月</text>`});
+  svg.innerHTML=h;
+  const tb=v.reduce((a,d)=>a+d.b,0),tc=v.reduce((a,d)=>a+d.c,0);
+  const dz=v.filter(d=>d.z>=10).map(d=>`${+d.m.slice(0,4)}年${+d.m.slice(5)}月に${d.z}社`).join('、');
+  const brTxt=(D,from,to)=>(D.population_breaks||[]).filter(b=>b.month>from&&b.month<=to).map(b=>`${+b.month.slice(0,4)}年${+b.month.slice(5)}月1日に${b.diff>0?'+':'−'}${Math.abs(b.diff).toLocaleString()}人（出生・死亡・転入・転出の差し引きは${b.flows>=0?'+':'−'}${Math.abs(b.flows)}人）`).join('、');
+  const pb=sel?'':brTxt(D,v[0].m,last.m);
+  $('cnote').textContent=`${sel?sel+'地区':'市全体'}・${v[0].m.replace('-','年')}月〜${last.m.replace('-','年')}月：新規 ${tb}社（青緑の棒）、閉鎖 ${tc}社（赤の棒）。${sel?'':'破線は人口（右の目盛りとは別のスケール）。'}${dz?`株価の大きな落ち込みは、登記官による休眠会社の整理（${dz}）で登記記録がまとめて閉じられたためで、その月に廃業したわけではありません。`:''}${pb?`人口の破線の${pb}の段差は、推計人口が国勢調査の結果に置き換わったためで、その月に人口が動いたわけではありません。`:''}`;
+}
+function niceStep(x){const p=10**Math.floor(Math.log10(x||1)),f=x/p;return(f<1.5?1:f<3.5?2:f<7.5?5:10)*p}
+
+function spark(s){const v=s.slice(-61),ns=v.map(d=>d.n),lo=Math.min(...ns),hi=Math.max(...ns);const up=v[v.length-1].n>=v[0].n;return`<svg viewBox="0 0 120 30" preserveAspectRatio="none" aria-hidden="true"><path d="${v.map((d,i)=>(i?'L':'M')+(i/(v.length-1)*118+1).toFixed(1)+' '+(28-(d.n-lo)/((hi-lo)||1)*26).toFixed(1)).join('')}" fill="none" stroke="${up?'var(--up)':'var(--dn)'}" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`}
+
+function table(){
+  const rows=['all',...AREAS].map(k=>{const s=series[k],n=s.length,last=s[n-1],y1=s[Math.max(0,n-13)],y5=s[Math.max(0,n-61)];const yr=s.slice(-12);return{k,last,c1:pct(last.n,y1.n),c5:pct(last.n,y5.n),b:yr.reduce((a,d)=>a+d.b,0),c:yr.reduce((a,d)=>a+d.c,0),s}});
+  $('tb').innerHTML=rows.map(r=>`<tr data-k="${r.k}" tabindex="0" class="${(sel||'all')===r.k?'sel':''}"><td><b>${r.k==='all'?esc(D.name):esc(r.k)}</b><small>${r.k==='all'?'市全体':'地区'}</small></td><td><b>${r.last.n.toLocaleString()}</b></td><td class="${cls(r.c1)}">${sgn(r.c1)}</td><td class="hide-s ${cls(r.c5)}">${sgn(r.c5)}</td><td class="hide-s">${r.b}／${r.c}</td><td>${spark(r.s)}</td></tr>`).join('');
+  return rows;
+}
+
+function header(){
+  const s=series.all,n=s.length,last=s[n-1],y1=s[n-13],y5=s[n-61];
+  const rows=table();const best=rows.filter(r=>r.k!=='all').sort((a,b)=>b.c1-a.c1);
+  const c1=pct(last.n,y1.n);
+  $('title').textContent=`${TOWN}株は1年で${sgn(c1)}、${c1>=0?'上昇':'下落'}。いちばん伸びたのは${best[0].k}`;
+  $('lede').textContent=`市内に本店を置く法人は${last.n.toLocaleString()}社。1年前より${(last.n-y1.n>=0?'+':'')+(last.n-y1.n)}社です。法人の数を株価、その月の新規と閉鎖を出来高に見立て、${MUNI==='20220'?'5つの地区（合併前の町村）':`法人の多い${AREAS.length}つの地区`}を銘柄として並べました。`;
+  const pk=[...popMap.keys()].sort(),pl=pk[pk.length-1],pp=pk.find(k=>k===`${+pl.slice(0,4)-1}${pl.slice(4)}`);
+  const pc=pp?pct(popMap.get(pl),popMap.get(pp)):0;
+  const yr=s.slice(-12),b=yr.reduce((a,d)=>a+d.b,0),c=yr.reduce((a,d)=>a+d.c,0);
+  $('figs').innerHTML=[
+    ['株価（法人数）',last.n.toLocaleString(),sgn(c1),c1],
+    ['5年前比',sgn(pct(last.n,y5.n)),'',pct(last.n,y5.n)],
+    ['1年の新規／閉鎖',`${b}／${c}`,'',0],
+    [`人口（${pl?+pl.slice(5)+'月1日':'—'}）`,pl?popMap.get(pl).toLocaleString():'—',pp?sgn(pc):'',pc],
+  ].map(([k,v,ch,c])=>`<div><span>${k}</span><b class="${k==='5年前比'?cls(c):''}">${v}</b>${ch?`<i class="${cls(c)}">${ch}</i>`:''}</div>`).join('');
+  $('asof').textContent=`法人 ${D.as_of.houjin||'—'} 時点`;
+}
+
+for(const r of['all','5','1'])$('r-'+r).addEventListener('click',()=>{range=r;for(const q of['all','5','1'])$('r-'+q).setAttribute('aria-pressed',q===r);draw()});
+const pick=tr=>{const k=tr.dataset.k;sel=(k==='all'||sel===k)?null:k;table();draw()};
+$('tb').addEventListener('click',e=>{const tr=e.target.closest('tr[data-k]');if(tr)pick(tr)});
+$('tb').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('tr[data-k]')){e.preventDefault();pick(e.target)}});
+const chartRO=new ResizeObserver(draw);chartRO.observe(svg);
+Promise.all([`data/${MUNI}.json`,`data/basemap_${MUNI}.json`].map(u=>fetch(u).then(r=>{if(!r.ok)throw new Error(r.status===404?'この市のデータはまだありません':'HTTP '+r.status);return r.json()}))).then(([d,b])=>{d.basemap=b;return d}).then(d=>{D=d;prep();header();draw();$('attr').textContent='出典：'+D.attribution.join(' ／ ')}).catch(err=>{$('title').textContent='データを読み込めませんでした：'+err.message});
+}
+</script>
+</body></html>
